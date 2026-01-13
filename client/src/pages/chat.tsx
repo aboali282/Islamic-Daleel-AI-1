@@ -5,11 +5,13 @@ import { Card } from "@/components/ui/card";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
 import { useLanguage } from "@/components/language-context";
+import { useSettings } from "@/components/settings-context";
 import { Send, User, Sparkles, BookOpen, Quote, Loader2 } from "lucide-react";
-import type { ChatMessage, Source } from "@shared/schema";
+import type { ChatMessage, Source, AnswerQuality } from "@shared/schema";
 
 export default function ChatPage() {
   const { t, isRTL } = useLanguage();
+  const { newMuslimMode } = useSettings();
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -47,7 +49,7 @@ export default function ChatPage() {
       const response = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message: input.trim() }),
+        body: JSON.stringify({ message: input.trim(), newMuslimMode }),
       });
 
       if (!response.ok) throw new Error("Failed to send message");

@@ -1,13 +1,18 @@
 import { Link, useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useTheme } from "@/components/theme-provider";
 import { useLanguage } from "@/components/language-context";
-import { Moon, Sun, MessageCircle, BookOpen, Languages } from "lucide-react";
+import { useSettings } from "@/components/settings-context";
+import { Moon, Sun, MessageCircle, BookOpen, Languages, Heart, Settings } from "lucide-react";
 
 export function Header() {
   const [location] = useLocation();
   const { theme, setTheme } = useTheme();
   const { language, setLanguage, t } = useLanguage();
+  const { newMuslimMode, setNewMuslimMode } = useSettings();
 
   const toggleTheme = () => {
     setTheme(theme === "dark" ? "light" : "dark");
@@ -47,7 +52,7 @@ export function Header() {
           </Link>
           <Link href="/quran">
             <Button
-              variant={location.startsWith("/quran") ? "default" : "ghost"}
+              variant={location.startsWith("/quran") || location.startsWith("/mushaf") ? "default" : "ghost"}
               size="sm"
               className="gap-2"
               data-testid="nav-quran"
@@ -56,9 +61,49 @@ export function Header() {
               <span className="hidden sm:inline">{t("quran")}</span>
             </Button>
           </Link>
+          <Link href="/favorites">
+            <Button
+              variant={location === "/favorites" ? "default" : "ghost"}
+              size="sm"
+              className="gap-2"
+              data-testid="nav-favorites"
+            >
+              <Heart className="h-4 w-4" />
+              <span className="hidden sm:inline">{t("favorites")}</span>
+            </Button>
+          </Link>
         </nav>
 
         <div className="flex items-center gap-1">
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label="Settings"
+                data-testid="button-settings"
+              >
+                <Settings className="h-4 w-4" />
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-72" align="end">
+              <div className="space-y-4">
+                <h4 className="font-medium">{t("settings")}</h4>
+                <div className="flex items-center justify-between gap-2">
+                  <div className="space-y-0.5">
+                    <Label htmlFor="new-muslim-mode">{t("newMuslimMode")}</Label>
+                    <p className="text-xs text-muted-foreground">{t("newMuslimModeDesc")}</p>
+                  </div>
+                  <Switch
+                    id="new-muslim-mode"
+                    checked={newMuslimMode}
+                    onCheckedChange={setNewMuslimMode}
+                    data-testid="switch-new-muslim-mode"
+                  />
+                </div>
+              </div>
+            </PopoverContent>
+          </Popover>
           <Button
             variant="ghost"
             size="icon"

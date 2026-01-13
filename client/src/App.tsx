@@ -5,11 +5,13 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ThemeProvider } from "@/components/theme-provider";
 import { LanguageProvider } from "@/components/language-context";
+import { SettingsProvider } from "@/components/settings-context";
 import { Header } from "@/components/header";
 import ChatPage from "@/pages/chat";
 import QuranPage from "@/pages/quran";
 import SurahPage from "@/pages/surah";
 import MushafPage from "@/pages/mushaf";
+import FavoritesPage from "@/pages/favorites";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -19,6 +21,7 @@ function Router() {
       <Route path="/quran" component={QuranPage} />
       <Route path="/quran/:surahNumber" component={SurahPage} />
       <Route path="/mushaf" component={MushafPage} />
+      <Route path="/favorites" component={FavoritesPage} />
       <Route component={NotFound} />
     </Switch>
   );
@@ -29,13 +32,15 @@ function App() {
     <QueryClientProvider client={queryClient}>
       <ThemeProvider defaultTheme="light" storageKey="daleel-ui-theme">
         <LanguageProvider>
-          <TooltipProvider>
-            <div className="min-h-screen bg-background text-foreground">
-              <Header />
-              <Router />
-            </div>
-            <Toaster />
-          </TooltipProvider>
+          <SettingsProvider>
+            <TooltipProvider>
+              <div className="min-h-screen bg-background text-foreground">
+                <Header />
+                <Router />
+              </div>
+              <Toaster />
+            </TooltipProvider>
+          </SettingsProvider>
         </LanguageProvider>
       </ThemeProvider>
     </QueryClientProvider>
