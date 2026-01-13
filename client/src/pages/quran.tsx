@@ -2,12 +2,13 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "wouter";
 import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useLanguage } from "@/components/language-context";
-import { Search, BookOpen } from "lucide-react";
+import { Search, BookOpen, Book } from "lucide-react";
 import type { Surah } from "@shared/schema";
 
 export default function QuranPage() {
@@ -31,9 +32,17 @@ export default function QuranPage() {
     <div className="flex flex-col h-[calc(100vh-3.5rem)]">
       <div className="border-b bg-background p-4">
         <div className="max-w-4xl mx-auto">
-          <div className="flex items-center gap-3 mb-4">
-            <BookOpen className="w-6 h-6 text-primary" />
-            <h1 className="text-xl font-semibold">{t("quran")}</h1>
+          <div className="flex items-center justify-between gap-3 mb-4 flex-wrap">
+            <div className="flex items-center gap-3">
+              <BookOpen className="w-6 h-6 text-primary" />
+              <h1 className="text-xl font-semibold">{t("quran")}</h1>
+            </div>
+            <Link href="/mushaf">
+              <Button variant="outline" size="sm" data-testid="button-mushaf-mode">
+                <Book className="w-4 h-4 mr-2" />
+                {t("mushafMode")}
+              </Button>
+            </Link>
           </div>
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />

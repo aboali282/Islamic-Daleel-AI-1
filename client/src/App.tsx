@@ -9,6 +9,7 @@ import { Header } from "@/components/header";
 import ChatPage from "@/pages/chat";
 import QuranPage from "@/pages/quran";
 import SurahPage from "@/pages/surah";
+import MushafPage from "@/pages/mushaf";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -17,6 +18,7 @@ function Router() {
       <Route path="/" component={ChatPage} />
       <Route path="/quran" component={QuranPage} />
       <Route path="/quran/:surahNumber" component={SurahPage} />
+      <Route path="/mushaf" component={MushafPage} />
       <Route component={NotFound} />
     </Switch>
   );

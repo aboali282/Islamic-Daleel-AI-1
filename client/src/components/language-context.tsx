@@ -38,6 +38,14 @@ const translations: Record<string, Record<Language, string>> = {
   verse: { en: "Verse", ar: "آية" },
   previousSurah: { en: "Previous Surah", ar: "السورة السابقة" },
   nextSurah: { en: "Next Surah", ar: "السورة التالية" },
+  textMode: { en: "Text", ar: "النص" },
+  mushafMode: { en: "Mushaf", ar: "المصحف" },
+  page: { en: "Page", ar: "صفحة" },
+  of: { en: "of", ar: "من" },
+  previousPage: { en: "Previous Page", ar: "الصفحة السابقة" },
+  nextPage: { en: "Next Page", ar: "الصفحة التالية" },
+  goToPage: { en: "Go to page", ar: "اذهب إلى صفحة" },
+  mushafMadinah: { en: "Mushaf Madinah", ar: "مصحف المدينة" },
 };
 
 const LanguageContext = createContext<LanguageContextType | undefined>(undefined);
