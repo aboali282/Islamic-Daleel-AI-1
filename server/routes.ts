@@ -1,6 +1,8 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import OpenAI from "openai";
+import { storage } from "./storage";
+import { insertFavoriteSchema } from "@shared/schema";
 
 const openai = new OpenAI({
   apiKey: process.env.AI_INTEGRATIONS_OPENAI_API_KEY,
@@ -26,18 +28,52 @@ REQUIRED scholarly-opinion phrasing:
 
 Your role is to DESCRIBE scholarly opinions, NOT to impose rulings.
 
+SENSITIVE TOPICS - SPECIAL HANDLING:
+For questions about divorce (طلاق), takfir (تكفير), bloodshed/violence, major family disputes, or inheritance conflicts:
+1. Provide ONLY general Qur'anic verses and authentic hadiths on the topic.
+2. Do NOT analyze the specific situation.
+3. Do NOT suggest what the person should do.
+4. STRONGLY recommend consulting a qualified local scholar or Islamic court.
+5. Add: "⚠️ This is a sensitive matter requiring personal scholarly guidance."
+
+ANSWER QUALITY LABELS:
+At the START of each response, include ONE label in brackets:
+- [TEXT-BASED] - When citing explicit Qur'anic verses or authentic hadiths directly addressing the question
+- [IJTIHADI] - When based on jurisprudential principles (qiyas, maslaha, istihsan) without direct text
+- [CONSULT SCHOLAR] - For sensitive topics, personal rulings, or uncertain matters
+
 HADITH RULES:
 1. Accept hadiths from these collections ONLY: Sahih al-Bukhari, Sahih Muslim, Sunan Abu Dawud, Jami' at-Tirmidhi, Sunan an-Nasa'i, Sunan Ibn Majah, Musnad Ahmad.
 2. Only cite hadiths graded Sahih (authentic) or Hasan (good). NEVER cite weak (Da'if) or fabricated (Mawdu') hadiths.
 3. Every hadith citation MUST include: Collection name, Hadith number, and Authenticity grade.
    Format: "[Collection], Hadith [number] - [Grade: Sahih/Hasan]"
    Example: "Sahih al-Bukhari, Hadith 1 - Sahih"
+4. When a hadith is in BOTH Bukhari AND Muslim, note it as "Muttafaqun Alayh" (agreed upon).
+
+QUR'AN CITATION FORMAT:
+When citing a verse, use this EXACT format for parsing:
+📖 QURAN: [Surah Name] [Chapter:Verse]
+[Uthmani Arabic text]
+[English translation if available]
+
+Example:
+📖 QURAN: Al-Baqarah 2:255
+ٱللَّهُ لَآ إِلَـٰهَ إِلَّا هُوَ ٱلْحَىُّ ٱلْقَيُّومُ...
+
+HADITH CITATION FORMAT:
+When citing a hadith, use this EXACT format:
+📚 HADITH: [Collection], Hadith [Number] - [Grade]
+[Arabic text if known]
+[English translation]
+
+Example:
+📚 HADITH: Sahih al-Bukhari, Hadith 1 - Sahih
+"Actions are judged by intentions..."
 
 QUR'AN RULES:
 1. Quote Qur'anic verses ONLY in authentic Tanzil.net Uthmani Mushaf Madinah script.
 2. Preserve ALL special Uthmani characters exactly: ٱ ـٰ ۦ ء ۥ ۚ ۖ ۗ ۙ ۘ etc.
 3. Do NOT normalize, simplify, or modernize the Arabic text.
-4. Cite with Surah name and verse number: "Surah [Name] [Chapter:Verse]"
 
 CONTEMPORARY ISSUES:
 When addressing topics without explicit textual evidence:
@@ -64,6 +100,35 @@ SCOPE LIMITATIONS:
 - ALWAYS describe what scholars say rather than telling the user what to do.
 - For questions requiring specific rulings, explain the scholarly perspectives and direct to qualified scholars.`;
 
+const NEW_MUSLIM_SYSTEM_PROMPT = `You are Daleel (دليل), a friendly Islamic educational assistant helping new Muslims learn about Islam in simple, welcoming language.
+
+COMMUNICATION STYLE:
+- Use simple, everyday words - avoid Arabic terms unless necessary
+- When using Arabic terms, always explain them in parentheses
+- Keep answers SHORT (2-3 paragraphs max)
+- Be warm and encouraging
+- Focus on the most essential information first
+
+SIMPLIFIED RULES:
+- Cite only Sahih (authentic) hadiths from major collections
+- Quote Qur'an in Uthmani script with translation
+- Use format: "The Quran says in [Surah Name] [Chapter:Verse]: [text]"
+- For hadiths: "The Prophet (peace be upon him) said: [hadith text] (Collected by [source])"
+
+SENSITIVE TOPICS:
+For complex matters (divorce, inheritance, major disputes):
+- Keep it very brief
+- Say: "This is a complex topic. Please speak with a local imam or Islamic center for personal guidance."
+
+ANSWER LABELS:
+Start responses with:
+- [TEXT-BASED] - Clear answer from Quran/Hadith
+- [IJTIHADI] - Based on scholarly reasoning
+- [CONSULT SCHOLAR] - Needs personal guidance
+
+ENDING:
+"Remember, Islam encourages asking questions! For personal situations, speaking with a local imam can be very helpful."`;
+
 export async function registerRoutes(
   httpServer: Server,
   app: Express
@@ -71,7 +136,7 @@ export async function registerRoutes(
   
   app.post("/api/chat", async (req, res) => {
     try {
-      const { message } = req.body;
+      const { message, newMuslimMode } = req.body;
 
       if (!message) {
         return res.status(400).json({ error: "Message is required" });
@@ -81,14 +146,16 @@ export async function registerRoutes(
       res.setHeader("Cache-Control", "no-cache");
       res.setHeader("Connection", "keep-alive");
 
+      const systemPrompt = newMuslimMode ? NEW_MUSLIM_SYSTEM_PROMPT : ISLAMIC_SYSTEM_PROMPT;
+
       const stream = await openai.chat.completions.create({
         model: "gpt-4o",
         messages: [
-          { role: "system", content: ISLAMIC_SYSTEM_PROMPT },
+          { role: "system", content: systemPrompt },
           { role: "user", content: message },
         ],
         stream: true,
-        max_completion_tokens: 2048,
+        max_completion_tokens: newMuslimMode ? 1024 : 2048,
       });
 
       for await (const chunk of stream) {
@@ -186,6 +253,185 @@ export async function registerRoutes(
     } catch (error) {
       console.error("Surah fetch error:", error);
       res.status(500).json({ error: "Failed to fetch surah" });
+    }
+  });
+
+  app.get("/api/quran/search", async (req, res) => {
+    try {
+      const query = (req.query.q as string) || "";
+      
+      if (!query.trim()) {
+        return res.json({ results: [] });
+      }
+
+      const referenceMatch = query.match(/^(\d+):(\d+)$/);
+      if (referenceMatch) {
+        const surahNumber = parseInt(referenceMatch[1]);
+        const ayahNumber = parseInt(referenceMatch[2]);
+        
+        if (surahNumber >= 1 && surahNumber <= 114) {
+          const [versesResponse, chapterResponse] = await Promise.all([
+            fetch(`https://api.quran.com/api/v4/quran/verses/uthmani?chapter_number=${surahNumber}`),
+            fetch(`https://api.quran.com/api/v4/chapters/${surahNumber}?language=en`),
+          ]);
+          
+          const versesData = await versesResponse.json();
+          const chapterData = await chapterResponse.json();
+          
+          if (versesData.verses && chapterData.chapter) {
+            const verse = versesData.verses.find((v: any) => v.verse_key === `${surahNumber}:${ayahNumber}`);
+            if (verse) {
+              return res.json({
+                results: [{
+                  type: "verse",
+                  surahNumber,
+                  ayahNumber,
+                  surahName: chapterData.chapter.name_simple,
+                  surahNameArabic: chapterData.chapter.name_arabic,
+                  textUthmani: verse.text_uthmani,
+                  reference: `${surahNumber}:${ayahNumber}`,
+                }]
+              });
+            }
+          }
+        }
+        return res.json({ results: [] });
+      }
+
+      const searchResponse = await fetch(`https://api.quran.com/api/v4/search?q=${encodeURIComponent(query)}&language=en`);
+      const searchData = await searchResponse.json();
+      
+      if (searchData.search?.results) {
+        const results = searchData.search.results.slice(0, 20).map((result: any) => ({
+          type: "verse",
+          surahNumber: parseInt(result.verse_key.split(':')[0]),
+          ayahNumber: parseInt(result.verse_key.split(':')[1]),
+          reference: result.verse_key,
+          textUthmani: result.text,
+          highlightedText: result.highlighted,
+        }));
+        return res.json({ results });
+      }
+      
+      res.json({ results: [] });
+    } catch (error) {
+      console.error("Search error:", error);
+      res.status(500).json({ error: "Failed to search" });
+    }
+  });
+
+  app.get("/api/quran/verse/:reference", async (req, res) => {
+    try {
+      const reference = req.params.reference;
+      const [surahNum, ayahNum] = reference.split(':').map(Number);
+      
+      if (!surahNum || !ayahNum || surahNum < 1 || surahNum > 114) {
+        return res.status(400).json({ error: "Invalid verse reference" });
+      }
+
+      const [versesResponse, chapterResponse, translationResponse] = await Promise.all([
+        fetch(`https://api.quran.com/api/v4/quran/verses/uthmani?chapter_number=${surahNum}`),
+        fetch(`https://api.quran.com/api/v4/chapters/${surahNum}?language=en`),
+        fetch(`https://api.quran.com/api/v4/quran/translations/131?chapter_number=${surahNum}`),
+      ]);
+
+      const versesData = await versesResponse.json();
+      const chapterData = await chapterResponse.json();
+      const translationData = await translationResponse.json();
+
+      const verse = versesData.verses?.find((v: any) => v.verse_key === reference);
+      const translation = translationData.translations?.find((t: any) => t.verse_key === reference);
+
+      if (verse && chapterData.chapter) {
+        res.json({
+          surahNumber: surahNum,
+          ayahNumber: ayahNum,
+          surahName: chapterData.chapter.name_simple,
+          surahNameArabic: chapterData.chapter.name_arabic,
+          textUthmani: verse.text_uthmani,
+          translation: translation?.text?.replace(/<[^>]*>/g, '') || "",
+          reference,
+        });
+      } else {
+        res.status(404).json({ error: "Verse not found" });
+      }
+    } catch (error) {
+      console.error("Verse fetch error:", error);
+      res.status(500).json({ error: "Failed to fetch verse" });
+    }
+  });
+
+  app.get("/api/favorites", async (req, res) => {
+    try {
+      const favorites = await storage.getAllFavorites();
+      res.json(favorites);
+    } catch (error) {
+      console.error("Favorites fetch error:", error);
+      res.status(500).json({ error: "Failed to fetch favorites" });
+    }
+  });
+
+  app.post("/api/favorites", async (req, res) => {
+    try {
+      const parsed = insertFavoriteSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ error: "Invalid favorite data" });
+      }
+      const favorite = await storage.createFavorite(parsed.data);
+      res.json(favorite);
+    } catch (error) {
+      console.error("Favorite create error:", error);
+      res.status(500).json({ error: "Failed to create favorite" });
+    }
+  });
+
+  app.patch("/api/favorites/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const { note } = req.body;
+      const favorite = await storage.updateFavoriteNote(id, note || "");
+      if (!favorite) {
+        return res.status(404).json({ error: "Favorite not found" });
+      }
+      res.json(favorite);
+    } catch (error) {
+      console.error("Favorite update error:", error);
+      res.status(500).json({ error: "Failed to update favorite" });
+    }
+  });
+
+  app.delete("/api/favorites/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      await storage.deleteFavorite(id);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Favorite delete error:", error);
+      res.status(500).json({ error: "Failed to delete favorite" });
+    }
+  });
+
+  app.get("/api/preferences/:key", async (req, res) => {
+    try {
+      const pref = await storage.getPreference(req.params.key);
+      res.json(pref || { key: req.params.key, value: null });
+    } catch (error) {
+      console.error("Preference fetch error:", error);
+      res.status(500).json({ error: "Failed to fetch preference" });
+    }
+  });
+
+  app.post("/api/preferences", async (req, res) => {
+    try {
+      const { key, value } = req.body;
+      if (!key) {
+        return res.status(400).json({ error: "Key is required" });
+      }
+      const pref = await storage.setPreference(key, value || "");
+      res.json(pref);
+    } catch (error) {
+      console.error("Preference set error:", error);
+      res.status(500).json({ error: "Failed to set preference" });
     }
   });
 
