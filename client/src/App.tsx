@@ -3,14 +3,18 @@ import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { ThemeProvider } from "@/components/theme-provider";
+import { LanguageProvider } from "@/components/language-context";
+import { Header } from "@/components/header";
+import ChatPage from "@/pages/chat";
+import QuranPage from "@/pages/quran";
 import NotFound from "@/pages/not-found";
 
 function Router() {
   return (
     <Switch>
-      {/* Add pages below */}
-      {/* <Route path="/" component={Home}/> */}
-      {/* Fallback to 404 */}
+      <Route path="/" component={ChatPage} />
+      <Route path="/quran" component={QuranPage} />
       <Route component={NotFound} />
     </Switch>
   );
@@ -19,10 +23,17 @@ function Router() {
 function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <TooltipProvider>
-        <Toaster />
-        <Router />
-      </TooltipProvider>
+      <ThemeProvider defaultTheme="light" storageKey="daleel-ui-theme">
+        <LanguageProvider>
+          <TooltipProvider>
+            <div className="min-h-screen bg-background text-foreground">
+              <Header />
+              <Router />
+            </div>
+            <Toaster />
+          </TooltipProvider>
+        </LanguageProvider>
+      </ThemeProvider>
     </QueryClientProvider>
   );
 }
