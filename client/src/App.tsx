@@ -12,6 +12,8 @@ import QuranPage from "@/pages/quran";
 import SurahPage from "@/pages/surah";
 import MushafPage from "@/pages/mushaf";
 import FavoritesPage from "@/pages/favorites";
+import SourcesPage from "@/pages/sources";
+import FAQPage from "@/pages/faq";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -22,6 +24,8 @@ function Router() {
       <Route path="/quran/:surahNumber" component={SurahPage} />
       <Route path="/mushaf" component={MushafPage} />
       <Route path="/favorites" component={FavoritesPage} />
+      <Route path="/sources" component={SourcesPage} />
+      <Route path="/faq" component={FAQPage} />
       <Route component={NotFound} />
     </Switch>
   );

@@ -5,14 +5,22 @@ import { Textarea } from "@/components/ui/textarea";
 import { Card } from "@/components/ui/card";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { useLanguage } from "@/components/language-context";
 import { useSettings } from "@/components/settings-context";
-import { Send, User, Sparkles, BookOpen, Quote, Loader2, ExternalLink, CheckCircle, AlertTriangle, HelpCircle } from "lucide-react";
+import { Send, User, Sparkles, BookOpen, Quote, Loader2, ExternalLink, CheckCircle, AlertTriangle, HelpCircle, Shield } from "lucide-react";
 import type { ChatMessage, Source, AnswerQuality } from "@shared/schema";
 
-function parseContent(content: string): { quality: AnswerQuality | null; cleanContent: string } {
+interface ParsedContent {
+  quality: AnswerQuality | null;
+  cleanContent: string;
+  isHallucinationGuard: boolean;
+}
+
+function parseContent(content: string): ParsedContent {
   let cleanContent = content;
   let quality: AnswerQuality | null = null;
+  let isHallucinationGuard = false;
 
   const labels: { pattern: RegExp; quality: AnswerQuality }[] = [
     { pattern: /^\s*\[TEXT-BASED\]\s*/i, quality: "text-based" },
@@ -28,17 +36,54 @@ function parseContent(content: string): { quality: AnswerQuality | null; cleanCo
     }
   }
 
-  return { quality, cleanContent: cleanContent.trim() };
+  const hallucinationPatterns = [
+    /could not find strong textual evidence/i,
+    /no explicit (qur'?anic|quran) verse or hadith/i,
+    /there is no (explicit|direct) (evidence|text)/i,
+    /لم أجد دليلاً نصياً/,
+  ];
+
+  for (const pattern of hallucinationPatterns) {
+    if (pattern.test(cleanContent)) {
+      isHallucinationGuard = true;
+      break;
+    }
+  }
+
+  return { quality, cleanContent: cleanContent.trim(), isHallucinationGuard };
 }
+
+const CHAT_TRANSCRIPT_KEY = "daleel-chat-transcript";
 
 export default function ChatPage() {
   const { t, isRTL } = useLanguage();
-  const { newMuslimMode } = useSettings();
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const { newMuslimMode, madhhab, chatHistoryMode } = useSettings();
+  const [messages, setMessages] = useState<ChatMessage[]>(() => {
+    if (chatHistoryMode === "save") {
+      try {
+        const saved = localStorage.getItem(CHAT_TRANSCRIPT_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed)) return parsed;
+        }
+      } catch {}
+    }
+    return [];
+  });
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+  useEffect(() => {
+    if (chatHistoryMode === "save" && messages.length > 0) {
+      try {
+        localStorage.setItem(CHAT_TRANSCRIPT_KEY, JSON.stringify(messages));
+      } catch {}
+    } else if (chatHistoryMode === "dont-save") {
+      localStorage.removeItem(CHAT_TRANSCRIPT_KEY);
+    }
+  }, [messages, chatHistoryMode]);
 
   useEffect(() => {
     if (scrollRef.current) {
@@ -71,7 +116,7 @@ export default function ChatPage() {
       const response = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message: input.trim(), newMuslimMode }),
+        body: JSON.stringify({ message: input.trim(), newMuslimMode, madhhab }),
       });
 
       if (!response.ok) throw new Error("Failed to send message");
@@ -281,12 +326,18 @@ function AnswerQualityBadge({ quality }: { quality: AnswerQuality }) {
   );
 }
 
-function SourceCard({ source }: { source: Source }) {
+interface ExtendedSource extends Source {
+  collection?: string;
+  grade?: string;
+}
+
+function SourceCard({ source }: { source: ExtendedSource }) {
   const { t } = useLanguage();
   
   const isQuran = source.type === "quran";
-  const surahNumber = isQuran && source.reference ? parseInt(source.reference.split(":")[0]) : null;
-  const ayahNumber = isQuran && source.reference ? parseInt(source.reference.split(":")[1]) : null;
+  const referenceMatch = source.reference?.match(/(\d+):(\d+)/);
+  const surahNumber = isQuran && referenceMatch ? parseInt(referenceMatch[1]) : null;
+  const ayahNumber = isQuran && referenceMatch ? parseInt(referenceMatch[2]) : null;
   
   return (
     <Card className={`p-3 border-l-4 ${isQuran ? "border-l-primary" : "border-l-amber-500"}`}>
@@ -297,6 +348,11 @@ function SourceCard({ source }: { source: Source }) {
               {isQuran ? t("quranSource") : t("hadithSource")}
             </Badge>
             <span className="text-sm font-medium">{source.reference}</span>
+            {source.grade && (
+              <Badge variant="outline" className="text-xs">
+                {source.grade}
+              </Badge>
+            )}
           </div>
           {source.textAr && (
             <p className="font-arabic text-lg leading-loose mb-2 text-right" dir="rtl">
@@ -307,14 +363,76 @@ function SourceCard({ source }: { source: Source }) {
             <p className="text-sm text-muted-foreground">{source.text}</p>
           )}
         </div>
-        {isQuran && surahNumber && (
-          <Link href={`/quran/${surahNumber}?ayah=${ayahNumber}`}>
-            <Button variant="ghost" size="sm" className="gap-1 shrink-0">
-              <ExternalLink className="w-3 h-3" />
-              <span className="hidden sm:inline">{t("openInQuran")}</span>
-            </Button>
-          </Link>
-        )}
+        <div className="flex flex-col gap-1 shrink-0">
+          <Dialog>
+            <DialogTrigger asChild>
+              <Button variant="outline" size="sm" className="gap-1" data-testid="button-verify-source">
+                <Shield className="w-3 h-3" />
+                <span className="hidden sm:inline">{t("verifySource")}</span>
+              </Button>
+            </DialogTrigger>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>{t("sourceDetails")}</DialogTitle>
+              </DialogHeader>
+              <div className="space-y-4">
+                <div className="grid gap-3">
+                  <div className="flex justify-between py-2 border-b">
+                    <span className="text-muted-foreground">{t("type")}</span>
+                    <Badge variant="secondary">{isQuran ? t("quranSource") : t("hadithSource")}</Badge>
+                  </div>
+                  {isQuran ? (
+                    <>
+                      <div className="flex justify-between py-2 border-b">
+                        <span className="text-muted-foreground">{t("surah")}</span>
+                        <span className="font-medium">{surahNumber}</span>
+                      </div>
+                      <div className="flex justify-between py-2 border-b">
+                        <span className="text-muted-foreground">{t("ayah")}</span>
+                        <span className="font-medium">{ayahNumber}</span>
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <div className="flex justify-between py-2 border-b">
+                        <span className="text-muted-foreground">{t("collection")}</span>
+                        <span className="font-medium">{source.collection || source.reference?.split('#')[0]?.trim()}</span>
+                      </div>
+                      <div className="flex justify-between py-2 border-b">
+                        <span className="text-muted-foreground">{t("hadithNumber")}</span>
+                        <span className="font-medium">{source.reference?.match(/#(\d+)/)?.[1] || "-"}</span>
+                      </div>
+                      <div className="flex justify-between py-2 border-b">
+                        <span className="text-muted-foreground">{t("grade")}</span>
+                        <Badge variant={source.grade?.toLowerCase().includes("sahih") ? "default" : "secondary"}>
+                          {source.grade || t("unknown")}
+                        </Badge>
+                      </div>
+                    </>
+                  )}
+                </div>
+                {source.textAr && (
+                  <div className="p-3 bg-muted rounded-lg">
+                    <p className="font-arabic text-lg leading-loose text-right" dir="rtl">
+                      {source.textAr}
+                    </p>
+                  </div>
+                )}
+                {source.text && (
+                  <p className="text-sm text-muted-foreground">{source.text}</p>
+                )}
+              </div>
+            </DialogContent>
+          </Dialog>
+          {isQuran && surahNumber && (
+            <Link href={`/quran/${surahNumber}?ayah=${ayahNumber}`}>
+              <Button variant="ghost" size="sm" className="gap-1 w-full">
+                <ExternalLink className="w-3 h-3" />
+                <span className="hidden sm:inline">{t("openInQuran")}</span>
+              </Button>
+            </Link>
+          )}
+        </div>
       </div>
     </Card>
   );
@@ -357,6 +475,16 @@ function MessageBubble({
           ) : (
             <>
               {!isUser && parsed.quality && <AnswerQualityBadge quality={parsed.quality} />}
+              {!isUser && parsed.isHallucinationGuard && (
+                <div className="mb-3 p-3 rounded-lg bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800">
+                  <div className="flex items-start gap-2">
+                    <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                    <p className="text-sm text-amber-800 dark:text-amber-200">
+                      {t("noEvidenceFound")}
+                    </p>
+                  </div>
+                </div>
+              )}
               <div className="prose prose-sm dark:prose-invert max-w-none">
                 <p className="whitespace-pre-wrap m-0">{isUser ? message.content : parsed.cleanContent}</p>
               </div>

@@ -3,25 +3,20 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Separator } from "@/components/ui/separator";
 import { useTheme } from "@/components/theme-provider";
 import { useLanguage } from "@/components/language-context";
-import { useSettings } from "@/components/settings-context";
-import { Moon, Sun, MessageCircle, BookOpen, Languages, Heart, Settings, Type } from "lucide-react";
+import { useSettings, type Madhhab, type ChatHistoryMode } from "@/components/settings-context";
+import { Moon, Sun, MessageCircle, BookOpen, Languages, Heart, Settings, Type, Scale, HelpCircle, FileText, History } from "lucide-react";
 
 type FontSize = "small" | "medium" | "large" | "xl";
-
-const fontSizeLabels: Record<FontSize, string> = {
-  small: "A",
-  medium: "A",
-  large: "A",
-  xl: "A",
-};
 
 export function Header() {
   const [location] = useLocation();
   const { theme, setTheme } = useTheme();
   const { language, setLanguage, t } = useLanguage();
-  const { newMuslimMode, setNewMuslimMode, fontSize, setFontSize } = useSettings();
+  const { newMuslimMode, setNewMuslimMode, fontSize, setFontSize, madhhab, setMadhhab, chatHistoryMode, setChatHistoryMode } = useSettings();
 
   const fontSizes: FontSize[] = ["small", "medium", "large", "xl"];
 
@@ -32,6 +27,14 @@ export function Header() {
   const toggleLanguage = () => {
     setLanguage(language === "en" ? "ar" : "en");
   };
+
+  const madhhabOptions: { value: Madhhab; label: string }[] = [
+    { value: "none", label: t("noPreference") },
+    { value: "hanafi", label: t("hanafi") },
+    { value: "shafii", label: t("shafii") },
+    { value: "maliki", label: t("maliki") },
+    { value: "hanbali", label: t("hanbali") },
+  ];
 
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
@@ -72,6 +75,17 @@ export function Header() {
               <span className="hidden sm:inline">{t("quran")}</span>
             </Button>
           </Link>
+          <Link href="/faq">
+            <Button
+              variant={location === "/faq" ? "default" : "ghost"}
+              size="sm"
+              className="gap-2"
+              data-testid="nav-faq"
+            >
+              <HelpCircle className="h-4 w-4" />
+              <span className="hidden sm:inline">{t("faq")}</span>
+            </Button>
+          </Link>
           <Link href="/favorites">
             <Button
               variant={location === "/favorites" ? "default" : "ghost"}
@@ -97,9 +111,10 @@ export function Header() {
                 <Settings className="h-4 w-4" />
               </Button>
             </PopoverTrigger>
-            <PopoverContent className="w-72" align="end">
+            <PopoverContent className="w-80" align="end">
               <div className="space-y-4">
                 <h4 className="font-medium">{t("settings")}</h4>
+                
                 <div className="flex items-center justify-between gap-2">
                   <div className="space-y-0.5">
                     <Label htmlFor="new-muslim-mode">{t("newMuslimMode")}</Label>
@@ -112,6 +127,50 @@ export function Header() {
                     data-testid="switch-new-muslim-mode"
                   />
                 </div>
+
+                <Separator />
+
+                <div className="space-y-2">
+                  <div className="flex items-center gap-2">
+                    <Scale className="w-4 h-4" />
+                    <Label>{t("madhhab")}</Label>
+                  </div>
+                  <p className="text-xs text-muted-foreground">{t("madhhabDesc")}</p>
+                  <Select value={madhhab} onValueChange={(v) => setMadhhab(v as Madhhab)}>
+                    <SelectTrigger data-testid="select-madhhab">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {madhhabOptions.map((opt) => (
+                        <SelectItem key={opt.value} value={opt.value} data-testid={`madhhab-${opt.value}`}>
+                          {opt.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <Separator />
+
+                <div className="space-y-2">
+                  <div className="flex items-center gap-2">
+                    <History className="w-4 h-4" />
+                    <Label>{t("chatHistory")}</Label>
+                  </div>
+                  <p className="text-xs text-muted-foreground">{t("chatHistoryDesc")}</p>
+                  <Select value={chatHistoryMode} onValueChange={(v) => setChatHistoryMode(v as ChatHistoryMode)}>
+                    <SelectTrigger data-testid="select-chat-history">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="save" data-testid="chat-history-save">{t("saveLocally")}</SelectItem>
+                      <SelectItem value="dont-save" data-testid="chat-history-dont-save">{t("dontSave")}</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <Separator />
+
                 <div className="space-y-2">
                   <div className="flex items-center gap-2">
                     <Type className="w-4 h-4" />
@@ -132,6 +191,15 @@ export function Header() {
                     ))}
                   </div>
                 </div>
+
+                <Separator />
+
+                <Link href="/sources">
+                  <Button variant="outline" className="w-full gap-2" data-testid="link-sources">
+                    <FileText className="w-4 h-4" />
+                    {t("sourcesAndMethodology")}
+                  </Button>
+                </Link>
               </div>
             </PopoverContent>
           </Popover>

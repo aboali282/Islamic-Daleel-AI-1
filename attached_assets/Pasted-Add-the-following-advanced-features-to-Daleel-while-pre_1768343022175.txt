@@ -1,0 +1,70 @@
+Add the following advanced features to "Daleel | دليل" while preserving all existing rules:
+
+========================
+ADVANCED TRUST & SCHOLARLY FEATURES
+========================
+
+1) SOURCES PAGE
+Create a public “Sources & Methodology” page that lists:
+- Qur’an source: Tanzil.net (Uthmani Mushaf Madinah)
+- Hadith collections used
+- Fiqh principles applied
+This page must be accessible from settings or footer.
+
+2) VERIFY BUTTON
+For every ayah or hadith shown in chat:
+- Add a “Verify Source” button
+- It opens a panel showing:
+  - Qur’an: Surah, ayah number
+  - Hadith: collection, number, grade
+
+3) MADHHAB MODE (optional user setting)
+Allow users to choose:
+- Hanafi
+- Shafi‘i
+- Maliki
+- Hanbali
+- No preference
+When answering fiqh questions, show differences when relevant.
+
+4) QUESTION TYPE DETECTOR
+Before answering, classify the user question into:
+- Qur’an
+- Hadith
+- Fiqh
+- Aqidah
+- Seerah
+- Du‘a
+- Contemporary issue
+Use the classification to select the correct answer template and rules.
+
+5) HALLUCINATION GUARD
+If no strong evidence exists:
+- Do not guess
+- Say clearly that evidence is not found
+- Provide general guidance or suggest consulting a scholar
+
+6) FAQ / COMMON QUESTIONS
+Create a page with:
+- Frequently asked Islamic questions
+- Organized by topics (Prayer, Fasting, Belief, Family, etc.)
+- Clicking a question opens its AI-generated answer with sources
+
+7) CHAT HISTORY & PRIVACY
+Allow users to choose:
+- Save chat locally
+- Do not save chats
+Do not store sensitive data on servers by default.
+
+8) AUTO CITATION CHECK
+Before displaying any answer:
+- Re-check all ayah and hadith references
+- If a reference is wrong or missing, correct it or remove it
+- Never display an answer with broken or fake citations
+
+========================
+IMPLEMENTATION RULE
+========================
+Implement these features using Agent Mode:
+Plan → Build → Test → Fix → Re-test → Finalize
+Do not stop until all features work correctly.

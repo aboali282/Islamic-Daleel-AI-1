@@ -136,7 +136,7 @@ export async function registerRoutes(
   
   app.post("/api/chat", async (req, res) => {
     try {
-      const { message, newMuslimMode } = req.body;
+      const { message, newMuslimMode, madhhab } = req.body;
 
       if (!message) {
         return res.status(400).json({ error: "Message is required" });
@@ -146,7 +146,19 @@ export async function registerRoutes(
       res.setHeader("Cache-Control", "no-cache");
       res.setHeader("Connection", "keep-alive");
 
-      const systemPrompt = newMuslimMode ? NEW_MUSLIM_SYSTEM_PROMPT : ISLAMIC_SYSTEM_PROMPT;
+      let systemPrompt = newMuslimMode ? NEW_MUSLIM_SYSTEM_PROMPT : ISLAMIC_SYSTEM_PROMPT;
+
+      if (madhhab && madhhab !== "none") {
+        const madhhabNames: Record<string, string> = {
+          hanafi: "Hanafi (الحنفي)",
+          shafii: "Shafi'i (الشافعي)",
+          maliki: "Maliki (المالكي)",
+          hanbali: "Hanbali (الحنبلي)",
+        };
+        systemPrompt += `\n\nMADHHAB PREFERENCE:\nThe user has indicated a preference for the ${madhhabNames[madhhab]} school of thought. When answering fiqh questions:\n1. Present the ${madhhabNames[madhhab]} opinion first and most prominently.\n2. Briefly mention if other schools differ significantly.\n3. Still maintain scholarly neutrality - describe opinions, don't issue rulings.`;
+      }
+
+      systemPrompt += `\n\nQUESTION TYPE CLASSIFICATION:\nBefore answering, internally classify the question as one of: QURAN, HADITH, FIQH, AQIDAH, SEERAH, DUA, or CONTEMPORARY.\nThis helps you select the appropriate sources and answer format.\n\nHALLUCINATION GUARD:\nIf you cannot find strong textual evidence (explicit Qur'an verse or Sahih/Hasan hadith):\n1. Do NOT guess or fabricate sources.\n2. Clearly state: "I could not find strong textual evidence directly addressing this question."\n3. Provide any general relevant principles if applicable.\n4. Recommend consulting a qualified scholar.\n5. Mark the response as [CONSULT SCHOLAR].`;
 
       const stream = await openai.chat.completions.create({
         model: "gpt-4o",
@@ -158,14 +170,17 @@ export async function registerRoutes(
         max_completion_tokens: newMuslimMode ? 1024 : 2048,
       });
 
+      let fullContent = "";
       for await (const chunk of stream) {
         const content = chunk.choices[0]?.delta?.content || "";
         if (content) {
+          fullContent += content;
           res.write(`data: ${JSON.stringify({ content })}\n\n`);
         }
       }
 
-      res.write(`data: ${JSON.stringify({ done: true })}\n\n`);
+      const sources = parseSourcesFromContent(fullContent);
+      res.write(`data: ${JSON.stringify({ sources, done: true })}\n\n`);
       res.end();
     } catch (error) {
       console.error("Chat error:", error);
@@ -177,6 +192,48 @@ export async function registerRoutes(
       }
     }
   });
+
+  function parseSourcesFromContent(content: string): { type: string; reference: string; text: string; textAr?: string; collection?: string; grade?: string }[] {
+    const sources: { type: string; reference: string; text: string; textAr?: string; collection?: string; grade?: string }[] = [];
+    
+    const quranPattern = /📖\s*QURAN:\s*([^\d\n]+?)\s*(\d+:\d+)\s*\n([\s\S]*?)(?=📖|📚|$)/g;
+    let match;
+    while ((match = quranPattern.exec(content)) !== null) {
+      const surahName = match[1].trim();
+      const reference = match[2];
+      const textBlock = match[3].trim();
+      const lines = textBlock.split('\n').filter(l => l.trim());
+      const arabicLines = lines.filter(l => /[\u0600-\u06FF]/.test(l));
+      const englishLines = lines.filter(l => !/[\u0600-\u06FF]/.test(l) || l.includes('Allah') || l.includes('God'));
+      sources.push({
+        type: "quran",
+        reference: `${surahName} ${reference}`,
+        textAr: arabicLines.join(' ').trim(),
+        text: englishLines.join(' ').trim(),
+      });
+    }
+
+    const hadithPattern = /📚\s*HADITH:\s*([^,]+),\s*Hadith\s*(\d+)\s*-\s*([^\n]+)\s*\n([\s\S]*?)(?=📖|📚|$)/g;
+    while ((match = hadithPattern.exec(content)) !== null) {
+      const collection = match[1].trim();
+      const hadithNum = match[2];
+      const grade = match[3].trim();
+      const textBlock = match[4].trim();
+      const lines = textBlock.split('\n').filter(l => l.trim());
+      const arabicLines = lines.filter(l => /[\u0600-\u06FF]/.test(l));
+      const englishLines = lines.filter(l => !/[\u0600-\u06FF]/.test(l));
+      sources.push({
+        type: "hadith",
+        reference: `${collection} #${hadithNum}`,
+        collection,
+        grade,
+        textAr: arabicLines.join(' ').trim(),
+        text: englishLines.join(' ').replace(/^["']|["']$/g, '').trim(),
+      });
+    }
+
+    return sources;
+  }
 
   app.get("/api/quran/surahs", async (req, res) => {
     try {
