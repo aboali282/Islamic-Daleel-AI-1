@@ -53,21 +53,23 @@ export default function SurahPage() {
               ))}
             </div>
           ) : (
-            <div className="space-y-1">
+            <div>
               {surahNumber !== 1 && surahNumber !== 9 && (
-                <div className="text-center py-8 mb-6">
-                  <p className="font-arabic text-2xl leading-loose text-primary" dir="rtl">
+                <div className="text-center py-4 mb-4 border-b border-border/30">
+                  <p className="font-arabic text-xl text-primary" dir="rtl">
                     بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ
                   </p>
-                  <p className="text-sm text-muted-foreground mt-2">
+                  <p className="text-xs text-muted-foreground mt-1">
                     {t("bismillah")}
                   </p>
                 </div>
               )}
 
-              {verses.map((verse) => (
-                <VerseBlock key={verse.numberInSurah} verse={verse} surahNumber={surahNumber} surahName={surah?.englishName || ""} />
-              ))}
+              <div className="space-y-3">
+                {verses.map((verse) => (
+                  <VerseBlock key={verse.numberInSurah} verse={verse} surahNumber={surahNumber} surahName={surah?.englishName || ""} />
+                ))}
+              </div>
             </div>
           )}
 
@@ -121,13 +123,13 @@ function VerseBlock({ verse, surahNumber, surahName }: { verse: Verse; surahNumb
 
   return (
     <div
-      className="py-6 border-b border-border/50 last:border-0 group"
+      className="py-2 group"
       data-testid={`verse-${verse.numberInSurah}`}
     >
-      <div className="flex items-start gap-4">
-        <div className="flex flex-col items-center gap-2 shrink-0">
-          <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center sticky top-4">
-            <span className="text-sm font-semibold text-primary font-arabic">
+      <div className="flex items-start gap-3">
+        <div className="flex flex-col items-center gap-1 shrink-0">
+          <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center">
+            <span className="text-xs font-semibold text-primary font-arabic">
               {verse.numberInSurah.toLocaleString("ar-EG")}
             </span>
           </div>
@@ -135,22 +137,22 @@ function VerseBlock({ verse, surahNumber, surahName }: { verse: Verse; surahNumb
             variant="ghost"
             size="icon"
             onClick={handleToggleFavorite}
-            className={`opacity-0 group-hover:opacity-100 transition-opacity ${favorited ? "opacity-100" : ""}`}
+            className={`h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity ${favorited ? "opacity-100" : ""}`}
             data-testid={`button-favorite-${verse.numberInSurah}`}
           >
-            <Star className={`w-4 h-4 ${favorited ? "fill-yellow-500 text-yellow-500" : ""}`} />
+            <Star className={`w-3 h-3 ${favorited ? "fill-yellow-500 text-yellow-500" : ""}`} />
           </Button>
         </div>
-        <div className="flex-1 space-y-4">
+        <div className="flex-1 space-y-1">
           <p
-            className="font-arabic text-2xl md:text-3xl leading-[2.2] text-right"
+            className="font-arabic text-xl md:text-2xl leading-relaxed text-right"
             dir="rtl"
           >
             {verse.textUthmani || verse.text}
-            <span className="inline-block mx-2 text-primary opacity-60">۝</span>
+            <span className="inline-block mx-1 text-primary opacity-60 text-base">۝</span>
           </p>
           {verse.translation && (
-            <p className="text-base text-muted-foreground leading-relaxed">
+            <p className="text-sm text-muted-foreground leading-normal">
               {verse.translation}
             </p>
           )}
