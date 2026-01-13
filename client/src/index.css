@@ -287,3 +287,37 @@
     inset: -1px;
   }
 }
+
+/* Font Size Scaling */
+html.font-small {
+  font-size: 14px;
+}
+
+html.font-medium {
+  font-size: 16px;
+}
+
+html.font-large {
+  font-size: 18px;
+}
+
+html.font-xl {
+  font-size: 20px;
+}
+
+/* Arabic text scaling for readability */
+html.font-small .font-arabic {
+  font-size: 1.25em;
+}
+
+html.font-medium .font-arabic {
+  font-size: 1.3em;
+}
+
+html.font-large .font-arabic {
+  font-size: 1.35em;
+}
+
+html.font-xl .font-arabic {
+  font-size: 1.4em;
+}

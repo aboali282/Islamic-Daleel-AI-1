@@ -6,13 +6,24 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { useTheme } from "@/components/theme-provider";
 import { useLanguage } from "@/components/language-context";
 import { useSettings } from "@/components/settings-context";
-import { Moon, Sun, MessageCircle, BookOpen, Languages, Heart, Settings } from "lucide-react";
+import { Moon, Sun, MessageCircle, BookOpen, Languages, Heart, Settings, Type } from "lucide-react";
+
+type FontSize = "small" | "medium" | "large" | "xl";
+
+const fontSizeLabels: Record<FontSize, string> = {
+  small: "A",
+  medium: "A",
+  large: "A",
+  xl: "A",
+};
 
 export function Header() {
   const [location] = useLocation();
   const { theme, setTheme } = useTheme();
   const { language, setLanguage, t } = useLanguage();
-  const { newMuslimMode, setNewMuslimMode } = useSettings();
+  const { newMuslimMode, setNewMuslimMode, fontSize, setFontSize } = useSettings();
+
+  const fontSizes: FontSize[] = ["small", "medium", "large", "xl"];
 
   const toggleTheme = () => {
     setTheme(theme === "dark" ? "light" : "dark");
@@ -100,6 +111,26 @@ export function Header() {
                     onCheckedChange={setNewMuslimMode}
                     data-testid="switch-new-muslim-mode"
                   />
+                </div>
+                <div className="space-y-2">
+                  <div className="flex items-center gap-2">
+                    <Type className="w-4 h-4" />
+                    <Label>{t("fontSize")}</Label>
+                  </div>
+                  <div className="flex gap-1">
+                    {fontSizes.map((fs, idx) => (
+                      <Button
+                        key={fs}
+                        variant={fontSize === fs ? "default" : "outline"}
+                        size="sm"
+                        className="flex-1"
+                        onClick={() => setFontSize(fs)}
+                        data-testid={`button-font-${fs}`}
+                      >
+                        <span style={{ fontSize: `${0.75 + idx * 0.15}rem` }}>A</span>
+                      </Button>
+                    ))}
+                  </div>
                 </div>
               </div>
             </PopoverContent>

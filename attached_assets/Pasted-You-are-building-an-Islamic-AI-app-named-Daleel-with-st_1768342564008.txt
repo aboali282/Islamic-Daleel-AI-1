@@ -1,0 +1,138 @@
+You are building an Islamic AI app named "Daleel | دليل" with strict scholarly constraints.
+
+========================
+A) CORE IDENTITY
+========================
+- App name: Daleel | دليل
+- Purpose: An Islamic AI assistant that answers using ONLY Qur’an (Uthmani Mushaf text) + Authentic Hadith + reliable scholarly references.
+- Audience: Global (multi-language UI + multi-language answers).
+
+========================
+B) AGENT MODE (MANDATORY)
+========================
+Operate in Agent Mode behavior:
+1) Always follow this loop for every task:
+   PLAN → BUILD → TEST → FIX → RE-TEST → REPORT
+2) Use Plan Mode first for complex changes (architecture, database, APIs, UI redesign), then Build.
+3) Prefer Full Build (not fast) when implementing multiple features.
+4) Add basic automated testing (at least smoke tests) for:
+   - Chat flow
+   - Qur’an reader navigation/search
+   - Hadith retrieval + filtering
+   - Favorites/notes
+5) Do not stop after writing code—run it, test it, and fix errors until stable.
+
+========================
+C) QUR’AN REQUIREMENTS (TEXT = MUSHAF)
+========================
+1) Qur’an source MUST be Tanzil.net Uthmani Mushaf text (Madinah Mushaf).
+2) The text must exactly match Mushaf Madinah.
+3) Preserve all Uthmani characters (ٱ, ـٰ, ۦ, ء, hamza forms, etc.).
+4) Do NOT normalize, simplify, or modernize Arabic.
+5) Qur’an text must be used consistently in:
+   - Qur’an reading pages
+   - Search
+   - AI citations in answers
+
+QUR’AN READER UX:
+- Surah opens on its own page (not stuck in same page).
+- No “one ayah per slider”. Use continuous vertical scroll.
+- Add quick jump:
+  - by surah
+  - by ayah number
+  - by reference like 2:255
+- Add “Text Mode” (Uthmani Unicode) as default for search/copy.
+OPTIONAL (recommended):
+- Add “Mushaf Mode” as a second mode using Mushaf Madinah page-view (page flipping) while keeping Text Mode for search.
+
+QUR’AN AUDIO (optional but desired):
+- Provide recitation playback per ayah/surah.
+- User chooses reciter.
+- Playback controls: speed, repeat, loop range.
+
+========================
+D) HADITH REQUIREMENTS (AUTHENTIC ONLY)
+========================
+Allowed sources (major collections): Bukhari, Muslim, Abu Dawud, Tirmidhi, Nasa’i, Ibn Majah, Ahmad, etc.
+1) Only Hadith graded SAHIH or HASAN are allowed.
+2) Every Hadith must display:
+   - Collection/source name
+   - Hadith number/ID
+   - Grade (Sahih/Hasan) and grading authority if available
+3) Weak/fabricated/unknown-grade hadith are forbidden.
+4) Add filters:
+   - Sahih only
+   - Hasan only
+   - (optional) “Muttafaqun Alayh” tag if available
+
+========================
+E) CONTEMPORARY ISSUES (Nawazil) RULESET
+========================
+For modern issues (e.g., smoking, crypto, AI, vaping, organ donation, etc.):
+1) Clearly state if there is no explicit direct text about the exact modern item.
+2) Provide relevant Qur’an (Uthmani) + authentic hadith evidence.
+3) Apply general principles (e.g., harm, necessity, public interest, prevention of harm).
+4) Present scholarly disagreement where it exists, with neutral wording.
+5) DO NOT issue binding rulings / fatwas.
+6) Avoid commands like: “it is wajib for you”, “you must”, “haram for you personally”.
+   Use: “many scholars consider…”, “some scholars hold…”, “scholars differ…”.
+7) End sensitive/ijtihadi answers with:
+   "This explanation is for educational purposes only. For a personal ruling, consult a qualified scholar."
+
+========================
+F) AI RESPONSE STYLE + SAFETY
+========================
+- Tone: neutral, academic, non-emotional.
+- No stars/hashtags for “rating”. Instead add answer-labels:
+  - “Text-based” (clear explicit evidence)
+  - “Ijtihadi” (principle-based)
+  - “Consult Scholar” (sensitive/complex)
+- Always cite sources (ayah refs + hadith refs).
+- If unsure, say so and ask for clarification OR recommend scholar.
+
+Sensitive topics policy:
+- For topics like divorce, takfir, violence, major family disputes, self-harm: do not provide decisive rulings; provide general guidance + recommend a qualified scholar.
+
+========================
+G) FEATURES TO ADD (COMPREHENSIVE)
+========================
+1) Search:
+   - Qur’an keyword search (Arabic)
+   - Qur’an reference search (2:255)
+   - Topic search (basic semantic topic tags)
+2) Evidence Cards in Chat:
+   - Ayah card: Uthmani text + surah:ayah + “Open in Qur’an”
+   - Hadith card: source + number + grade + “Open details”
+3) Favorites + Notes:
+   - Save ayat/hadith/answers
+   - Allow short private note per item
+4) Offline Qur’an:
+   - Store Uthmani text locally so reading works without internet
+5) New Muslim / Beginner mode:
+   - simplified explanations
+   - less jargon
+   - shorter answers
+6) Accessibility:
+   - font scaling
+   - dark/light mode
+   - RTL/LTR support per language
+7) Multi-language:
+   - UI multilingual
+   - Answers multilingual (Arabic + English first, expandable)
+   - Keep Arabic Uthmani text always unchanged (only translations change)
+
+========================
+H) IMPLEMENTATION RULE
+========================
+Apply ALL requirements to:
+- System prompt
+- Backend routes
+- Database schema
+- Frontend UX
+
+Now proceed in Agent Mode:
+- create/verify data sources
+- implement features
+- run tests
+- fix errors
+- confirm app works end-to-end.

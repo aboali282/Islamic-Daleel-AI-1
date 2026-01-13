@@ -69,6 +69,11 @@ const translations: Record<string, Record<Language, string>> = {
   muttafaqunAlayh: { en: "Muttafaqun Alayh", ar: "متفق عليه" },
   searchResults: { en: "Search Results", ar: "نتائج البحث" },
   offlineReady: { en: "Available offline", ar: "متاح بدون إنترنت" },
+  fontSize: { en: "Font Size", ar: "حجم الخط" },
+  fontSmall: { en: "Small", ar: "صغير" },
+  fontMedium: { en: "Medium", ar: "متوسط" },
+  fontLarge: { en: "Large", ar: "كبير" },
+  fontXL: { en: "Extra Large", ar: "كبير جداً" },
 };
 
 const LanguageContext = createContext<LanguageContextType | undefined>(undefined);

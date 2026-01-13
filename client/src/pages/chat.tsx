@@ -1,4 +1,5 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useMemo } from "react";
+import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Card } from "@/components/ui/card";
@@ -6,8 +7,29 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
 import { useLanguage } from "@/components/language-context";
 import { useSettings } from "@/components/settings-context";
-import { Send, User, Sparkles, BookOpen, Quote, Loader2 } from "lucide-react";
+import { Send, User, Sparkles, BookOpen, Quote, Loader2, ExternalLink, CheckCircle, AlertTriangle, HelpCircle } from "lucide-react";
 import type { ChatMessage, Source, AnswerQuality } from "@shared/schema";
+
+function parseContent(content: string): { quality: AnswerQuality | null; cleanContent: string } {
+  let cleanContent = content;
+  let quality: AnswerQuality | null = null;
+
+  const labels: { pattern: RegExp; quality: AnswerQuality }[] = [
+    { pattern: /^\s*\[TEXT-BASED\]\s*/i, quality: "text-based" },
+    { pattern: /^\s*\[IJTIHADI\]\s*/i, quality: "ijtihadi" },
+    { pattern: /^\s*\[CONSULT SCHOLAR\]\s*/i, quality: "consult-scholar" },
+  ];
+
+  for (const { pattern, quality: q } of labels) {
+    if (pattern.test(cleanContent)) {
+      quality = q;
+      cleanContent = cleanContent.replace(pattern, "");
+      break;
+    }
+  }
+
+  return { quality, cleanContent: cleanContent.trim() };
+}
 
 export default function ChatPage() {
   const { t, isRTL } = useLanguage();
@@ -101,7 +123,6 @@ export default function ChatPage() {
                   });
                 }
               } catch {
-                // Skip invalid JSON - will be parsed with more data in next chunk
               }
             }
           }
@@ -123,7 +144,6 @@ export default function ChatPage() {
               });
             }
           } catch {
-            // Final buffer might be incomplete, ignore
           }
         }
       }
@@ -230,6 +250,76 @@ export default function ChatPage() {
   );
 }
 
+function AnswerQualityBadge({ quality }: { quality: AnswerQuality }) {
+  const { t } = useLanguage();
+  
+  const config = {
+    "text-based": {
+      label: t("textBased"),
+      icon: CheckCircle,
+      variant: "default" as const,
+    },
+    "ijtihadi": {
+      label: t("ijtihadi"),
+      icon: AlertTriangle,
+      variant: "secondary" as const,
+    },
+    "consult-scholar": {
+      label: t("consultScholar"),
+      icon: HelpCircle,
+      variant: "outline" as const,
+    },
+  };
+
+  const { label, icon: Icon, variant } = config[quality];
+
+  return (
+    <Badge variant={variant} className="gap-1 mb-2">
+      <Icon className="w-3 h-3" />
+      {label}
+    </Badge>
+  );
+}
+
+function SourceCard({ source }: { source: Source }) {
+  const { t } = useLanguage();
+  
+  const isQuran = source.type === "quran";
+  const surahNumber = isQuran && source.reference ? parseInt(source.reference.split(":")[0]) : null;
+  const ayahNumber = isQuran && source.reference ? parseInt(source.reference.split(":")[1]) : null;
+  
+  return (
+    <Card className={`p-3 border-l-4 ${isQuran ? "border-l-primary" : "border-l-amber-500"}`}>
+      <div className="flex items-start justify-between gap-2">
+        <div className="flex-1">
+          <div className="flex items-center gap-2 mb-2 flex-wrap">
+            <Badge variant="secondary" className="text-xs">
+              {isQuran ? t("quranSource") : t("hadithSource")}
+            </Badge>
+            <span className="text-sm font-medium">{source.reference}</span>
+          </div>
+          {source.textAr && (
+            <p className="font-arabic text-lg leading-loose mb-2 text-right" dir="rtl">
+              {source.textAr}
+            </p>
+          )}
+          {source.text && (
+            <p className="text-sm text-muted-foreground">{source.text}</p>
+          )}
+        </div>
+        {isQuran && surahNumber && (
+          <Link href={`/quran/${surahNumber}?ayah=${ayahNumber}`}>
+            <Button variant="ghost" size="sm" className="gap-1 shrink-0">
+              <ExternalLink className="w-3 h-3" />
+              <span className="hidden sm:inline">{t("openInQuran")}</span>
+            </Button>
+          </Link>
+        )}
+      </div>
+    </Card>
+  );
+}
+
 function MessageBubble({ 
   message, 
   isRTL, 
@@ -241,6 +331,8 @@ function MessageBubble({
 }) {
   const { t } = useLanguage();
   const isUser = message.role === "user";
+
+  const parsed = useMemo(() => parseContent(message.content), [message.content]);
 
   return (
     <div
@@ -263,45 +355,24 @@ function MessageBubble({
               <span className="text-sm">{t("thinking")}</span>
             </div>
           ) : (
-            <div className="prose prose-sm dark:prose-invert max-w-none">
-              <p className="whitespace-pre-wrap m-0">{message.content}</p>
-            </div>
+            <>
+              {!isUser && parsed.quality && <AnswerQualityBadge quality={parsed.quality} />}
+              <div className="prose prose-sm dark:prose-invert max-w-none">
+                <p className="whitespace-pre-wrap m-0">{isUser ? message.content : parsed.cleanContent}</p>
+              </div>
+            </>
           )}
         </Card>
 
         {message.sources && message.sources.length > 0 && (
-          <div className="mt-2 space-y-2">
+          <div className="mt-3 space-y-2">
             <p className="text-xs text-muted-foreground flex items-center gap-1">
               <Quote className="w-3 h-3" />
               {t("sources")}
             </p>
-            <div className="flex flex-wrap gap-2">
-              {message.sources.map((source, idx) => (
-                <Badge
-                  key={idx}
-                  variant="secondary"
-                  className="text-xs gap-1"
-                >
-                  <BookOpen className="w-3 h-3" />
-                  {source.type === "quran" ? t("quranSource") : t("hadithSource")}: {source.reference}
-                </Badge>
-              ))}
-            </div>
-            <div className="space-y-2 mt-2">
-              {message.sources.map((source, idx) => (
-                <Card key={idx} className="p-3 bg-accent/50">
-                  {source.textAr && (
-                    <p className="font-arabic text-lg leading-loose mb-2 text-right" dir="rtl">
-                      {source.textAr}
-                    </p>
-                  )}
-                  <p className="text-sm text-muted-foreground">{source.text}</p>
-                  <p className="text-xs text-muted-foreground mt-1">
-                    — {source.reference}
-                  </p>
-                </Card>
-              ))}
-            </div>
+            {message.sources.map((source, idx) => (
+              <SourceCard key={idx} source={source} />
+            ))}
           </div>
         )}
       </div>
