@@ -4,6 +4,7 @@ type FontSize = "small" | "medium" | "large" | "xl";
 type Madhhab = "hanafi" | "shafii" | "maliki" | "hanbali" | "none";
 type ChatHistoryMode = "save" | "dont-save";
 type UserMode = "student" | "general";
+type QuranReadingMode = "text" | "mushaf";
 
 export type LearningTopic = {
   topic: string;
@@ -25,6 +26,12 @@ type SettingsContextType = {
   learningTopics: LearningTopic[];
   trackTopic: (topic: string) => void;
   clearLearningTopics: () => void;
+  quranReadingMode: QuranReadingMode;
+  setQuranReadingMode: (mode: QuranReadingMode) => void;
+  lastMushafPage: number;
+  setLastMushafPage: (page: number) => void;
+  mushafZoom: number;
+  setMushafZoom: (zoom: number) => void;
 };
 
 const SettingsContext = createContext<SettingsContextType | undefined>(undefined);
@@ -64,6 +71,21 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
       }
     } catch {}
     return [];
+  });
+
+  const [quranReadingMode, setQuranReadingModeState] = useState<QuranReadingMode>(() => {
+    const saved = localStorage.getItem("daleel-quran-mode");
+    return (saved as QuranReadingMode) || "text";
+  });
+
+  const [lastMushafPage, setLastMushafPageState] = useState<number>(() => {
+    const saved = localStorage.getItem("daleel-mushaf-page");
+    return saved ? parseInt(saved) : 1;
+  });
+
+  const [mushafZoom, setMushafZoomState] = useState<number>(() => {
+    const saved = localStorage.getItem("daleel-mushaf-zoom");
+    return saved ? parseFloat(saved) : 1;
   });
 
   const setNewMuslimMode = (enabled: boolean) => {
@@ -116,6 +138,21 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
     setLearningTopicsState([]);
   };
 
+  const setQuranReadingMode = (mode: QuranReadingMode) => {
+    localStorage.setItem("daleel-quran-mode", mode);
+    setQuranReadingModeState(mode);
+  };
+
+  const setLastMushafPage = (page: number) => {
+    localStorage.setItem("daleel-mushaf-page", page.toString());
+    setLastMushafPageState(page);
+  };
+
+  const setMushafZoom = (zoom: number) => {
+    localStorage.setItem("daleel-mushaf-zoom", zoom.toString());
+    setMushafZoomState(zoom);
+  };
+
   useEffect(() => {
     const root = document.documentElement;
     root.classList.remove("font-small", "font-medium", "font-large", "font-xl");
@@ -142,6 +179,12 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
         learningTopics,
         trackTopic,
         clearLearningTopics,
+        quranReadingMode,
+        setQuranReadingMode,
+        lastMushafPage,
+        setLastMushafPage,
+        mushafZoom,
+        setMushafZoom,
       }}
     >
       {children}
@@ -157,4 +200,4 @@ export function useSettings() {
   return context;
 }
 
-export type { FontSize, Madhhab, ChatHistoryMode, UserMode };
+export type { FontSize, Madhhab, ChatHistoryMode, UserMode, QuranReadingMode };
