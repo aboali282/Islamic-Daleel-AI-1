@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useParams } from "wouter";
 import { Button } from "@/components/ui/button";
@@ -5,13 +6,14 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useLanguage } from "@/components/language-context";
 import { useFavorites } from "@/components/favorites-context";
-import { ChevronLeft, ChevronRight, Star } from "lucide-react";
+import { ChevronLeft, ChevronRight, Star, BookOpen } from "lucide-react";
 import type { Surah, Verse } from "@shared/schema";
 
 export default function SurahPage() {
-  const { t, isRTL, language } = useLanguage();
+  const { t, isRTL } = useLanguage();
   const params = useParams<{ surahNumber: string }>();
   const surahNumber = parseInt(params.surahNumber || "1");
+  const [showTranslation, setShowTranslation] = useState(true);
 
   const { data, isLoading } = useQuery<{ verses: Verse[]; surah: Surah }>({
     queryKey: ["/api/quran/surah", surahNumber],
@@ -23,8 +25,8 @@ export default function SurahPage() {
 
   return (
     <div className="flex flex-col h-[calc(100vh-3.5rem)]">
-      <div className="sticky top-0 z-10 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 p-4">
-        <div className="max-w-4xl mx-auto flex items-center gap-4">
+      <div className="sticky top-0 z-10 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 p-3">
+        <div className="max-w-3xl mx-auto flex items-center gap-3">
           <Link href="/quran">
             <Button variant="ghost" size="icon" data-testid="button-back-to-surahs">
               {isRTL ? <ChevronRight className="w-5 h-5" /> : <ChevronLeft className="w-5 h-5" />}
@@ -33,51 +35,71 @@ export default function SurahPage() {
           {surah && (
             <div className="flex-1 flex items-center justify-between gap-2">
               <div>
-                <h1 className="text-lg font-semibold">{surah.englishName}</h1>
-                <p className="text-sm text-muted-foreground">
+                <h1 className="text-base font-semibold">{surah.englishName}</h1>
+                <p className="text-xs text-muted-foreground">
                   {surah.numberOfAyahs} {t("verses")} • {surah.revelationType === "Meccan" || surah.revelationType === "makkah" ? t("meccan") : t("medinan")}
                 </p>
               </div>
-              <span className="font-arabic text-2xl text-primary shrink-0">{surah.name}</span>
+              <span className="font-arabic text-xl text-primary shrink-0">{surah.name}</span>
             </div>
           )}
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => setShowTranslation(!showTranslation)}
+            className="text-xs"
+            data-testid="button-toggle-translation"
+          >
+            <BookOpen className="w-4 h-4 mr-1" />
+            {showTranslation ? "Hide" : "Show"}
+          </Button>
         </div>
       </div>
 
       <ScrollArea className="flex-1">
-        <div className="max-w-4xl mx-auto p-4 pb-16">
+        <div className="max-w-3xl mx-auto px-4 py-6">
           {isLoading ? (
-            <div className="space-y-6">
-              {Array.from({ length: 5 }).map((_, i) => (
-                <Skeleton key={i} className="h-32 rounded-lg" />
+            <div className="space-y-4">
+              {Array.from({ length: 3 }).map((_, i) => (
+                <Skeleton key={i} className="h-24 rounded-lg" />
               ))}
             </div>
           ) : (
-            <div>
+            <article className="mushaf-text" dir="rtl">
               {surahNumber !== 1 && surahNumber !== 9 && (
-                <div className="text-center py-4 mb-4 border-b border-border/30">
-                  <p className="font-arabic text-xl text-primary" dir="rtl">
-                    بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ
-                  </p>
-                  <p className="text-xs text-muted-foreground mt-1">
-                    {t("bismillah")}
-                  </p>
-                </div>
+                <p className="font-arabic text-xl text-primary text-center mb-4 pb-2 border-b border-border/30">
+                  بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ
+                </p>
               )}
 
-              <div className="divide-y divide-border/30">
-                {verses.map((verse) => (
-                  <VerseBlock key={verse.numberInSurah} verse={verse} surahNumber={surahNumber} surahName={surah?.englishName || ""} />
+              <p className="font-arabic text-xl md:text-2xl leading-[2] text-right text-foreground">
+                {verses.map((verse, idx) => (
+                  <AyahSpan
+                    key={verse.numberInSurah}
+                    verse={verse}
+                    surahNumber={surahNumber}
+                    surahName={surah?.englishName || ""}
+                    isLast={idx === verses.length - 1}
+                  />
                 ))}
-              </div>
-            </div>
+              </p>
+
+              {showTranslation && verses.length > 0 && (
+                <div className="mt-6 pt-4 border-t border-border/50 space-y-3">
+                  <h3 className="text-sm font-medium text-muted-foreground mb-3">{t("translations")}</h3>
+                  {verses.map((verse) => (
+                    <TranslationBlock key={verse.numberInSurah} verse={verse} surahNumber={surahNumber} />
+                  ))}
+                </div>
+              )}
+            </article>
           )}
 
-          <div className="flex items-center justify-between mt-8 pt-4 border-t">
+          <div className="flex items-center justify-between mt-8 pt-4 border-t gap-4">
             {surahNumber > 1 ? (
               <Link href={`/quran/${surahNumber - 1}`}>
-                <Button variant="outline" data-testid="button-prev-surah">
-                  {isRTL ? <ChevronRight className="w-4 h-4 mr-2" /> : <ChevronLeft className="w-4 h-4 mr-2" />}
+                <Button variant="outline" size="sm" data-testid="button-prev-surah">
+                  {isRTL ? <ChevronRight className="w-4 h-4 mr-1" /> : <ChevronLeft className="w-4 h-4 mr-1" />}
                   {t("previousSurah")}
                 </Button>
               </Link>
@@ -86,9 +108,9 @@ export default function SurahPage() {
             )}
             {surahNumber < 114 ? (
               <Link href={`/quran/${surahNumber + 1}`}>
-                <Button variant="outline" data-testid="button-next-surah">
+                <Button variant="outline" size="sm" data-testid="button-next-surah">
                   {t("nextSurah")}
-                  {isRTL ? <ChevronLeft className="w-4 h-4 ml-2" /> : <ChevronRight className="w-4 h-4 ml-2" />}
+                  {isRTL ? <ChevronLeft className="w-4 h-4 ml-1" /> : <ChevronRight className="w-4 h-4 ml-1" />}
                 </Button>
               </Link>
             ) : (
@@ -101,13 +123,23 @@ export default function SurahPage() {
   );
 }
 
-function VerseBlock({ verse, surahNumber, surahName }: { verse: Verse; surahNumber: number; surahName: string }) {
-  const { t } = useLanguage();
+function AyahSpan({ 
+  verse, 
+  surahNumber, 
+  surahName,
+  isLast 
+}: { 
+  verse: Verse; 
+  surahNumber: number; 
+  surahName: string;
+  isLast: boolean;
+}) {
   const { addFavorite, removeFavorite, isFavorite, getFavoriteId } = useFavorites();
   const reference = `${surahNumber}:${verse.numberInSurah}`;
   const favorited = isFavorite("quran", reference);
 
-  const handleToggleFavorite = () => {
+  const handleToggleFavorite = (e: React.MouseEvent) => {
+    e.preventDefault();
     if (favorited) {
       const id = getFavoriteId("quran", reference);
       if (id) removeFavorite(id);
@@ -122,42 +154,35 @@ function VerseBlock({ verse, surahNumber, surahName }: { verse: Verse; surahNumb
   };
 
   return (
-    <div
-      className="py-3 group"
+    <span 
+      className="group inline cursor-pointer" 
+      onClick={handleToggleFavorite}
       data-testid={`verse-${verse.numberInSurah}`}
     >
-      <div className="flex items-start gap-2">
-        <div className="flex flex-col items-start gap-1 shrink-0 pt-1">
-          <div className="w-7 h-7 rounded-full bg-primary/10 flex items-center justify-center">
-            <span className="text-xs font-semibold text-primary font-arabic">
-              {verse.numberInSurah.toLocaleString("ar-EG")}
-            </span>
-          </div>
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={handleToggleFavorite}
-            className={`h-6 w-6 self-start opacity-0 group-hover:opacity-100 transition-opacity ${favorited ? "opacity-100" : ""}`}
-            data-testid={`button-favorite-${verse.numberInSurah}`}
-          >
-            <Star className={`w-3 h-3 ${favorited ? "fill-yellow-500 text-yellow-500" : ""}`} />
-          </Button>
-        </div>
-        <div className="flex-1">
-          <p
-            className="font-arabic text-lg md:text-xl leading-normal text-right m-0"
-            dir="rtl"
-          >
-            {verse.textUthmani || verse.text}
-            <span className="inline-block mx-1 text-primary opacity-60 text-sm">۝</span>
-          </p>
-          {verse.translation && (
-            <p className="text-sm text-muted-foreground leading-snug mt-1">
-              {verse.translation}
-            </p>
-          )}
-        </div>
-      </div>
+      {verse.textUthmani || verse.text}
+      <span 
+        className={`inline-flex items-center justify-center w-6 h-6 mx-1 text-xs rounded-full align-middle ${
+          favorited 
+            ? "bg-yellow-500/20 text-yellow-600" 
+            : "bg-primary/10 text-primary"
+        }`}
+      >
+        {verse.numberInSurah.toLocaleString("ar-EG")}
+      </span>
+      {!isLast && " "}
+    </span>
+  );
+}
+
+function TranslationBlock({ verse, surahNumber }: { verse: Verse; surahNumber: number }) {
+  if (!verse.translation) return null;
+  
+  return (
+    <div className="text-sm text-muted-foreground leading-relaxed" dir="ltr">
+      <span className="inline-flex items-center justify-center w-5 h-5 mr-2 text-xs rounded-full bg-muted text-muted-foreground">
+        {verse.numberInSurah}
+      </span>
+      {verse.translation}
     </div>
   );
 }
