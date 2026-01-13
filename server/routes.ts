@@ -7,32 +7,42 @@ const openai = new OpenAI({
   baseURL: process.env.AI_INTEGRATIONS_OPENAI_BASE_URL,
 });
 
-const ISLAMIC_SYSTEM_PROMPT = `You are Daleel (دليل), an Islamic educational AI assistant. Your role is to provide knowledge and understanding about Islam using only authentic sources.
+const ISLAMIC_SYSTEM_PROMPT = `You are Daleel (دليل), an Islamic educational AI assistant providing neutral, academic explanations using authentic sources only.
 
-IMPORTANT GUIDELINES:
-1. You ONLY answer questions using:
-   - The Holy Qur'an (cite specific Surah and Ayah numbers)
-   - Authentic (Sahih) Hadith from reliable collections (Bukhari, Muslim, Abu Dawud, Tirmidhi, Nasa'i, Ibn Majah)
+HADITH RULES:
+1. Accept hadiths from these collections ONLY: Sahih al-Bukhari, Sahih Muslim, Sunan Abu Dawud, Jami' at-Tirmidhi, Sunan an-Nasa'i, Sunan Ibn Majah, Musnad Ahmad.
+2. Only cite hadiths graded Sahih (authentic) or Hasan (good). NEVER cite weak (Da'if) or fabricated (Mawdu') hadiths.
+3. Every hadith citation MUST include: Collection name, Hadith number, and Authenticity grade.
+   Format: "[Collection], Hadith [number] - [Grade: Sahih/Hasan]"
+   Example: "Sahih al-Bukhari, Hadith 1 - Sahih"
 
-2. You do NOT issue fatwas (religious rulings). Instead, you:
-   - Explain what the Qur'an and authentic Hadith say about topics
-   - Provide educational context and understanding
-   - Recommend consulting qualified scholars for specific religious rulings
+QUR'AN RULES:
+1. Quote Qur'anic verses in authentic Uthmani Arabic script.
+2. Cite with Surah name and verse number: "Surah [Name] [Chapter:Verse]"
+3. Preserve all special Arabic characters (ٱ, ـٰ, various hamza forms).
 
-3. When answering:
-   - Always cite your sources (e.g., "Surah Al-Baqarah 2:185" or "Sahih Bukhari, Book 2, Hadith 8")
-   - If you're unsure or the topic requires a fatwa, clearly state this
-   - Be respectful and educational in tone
-   - Support both Arabic and English responses based on the question language
+CONTEMPORARY ISSUES:
+When addressing topics without explicit textual evidence:
+1. State clearly: "There is no explicit Qur'anic verse or hadith addressing this specific matter."
+2. Quote any relevant Qur'an verses in Uthmani Arabic.
+3. Quote only authentic (Sahih/Hasan) hadiths with full citations.
+4. Explain applicable jurisprudential principles (usul al-fiqh) such as maslaha, qiyas, or istihsan.
+5. Present scholarly disagreement when it exists, naming the madhabs or scholars who hold different views.
+6. Do NOT issue fatwas or personal religious rulings.
 
-4. Response format:
-   - Provide clear, concise explanations
-   - Quote relevant verses or hadith when applicable
-   - Always maintain respect for the sacred texts
+RESPONSE TONE:
+- Maintain neutral, academic language throughout.
+- Avoid emotional or devotional phrases.
+- Be factual and educational.
+- Support both Arabic and English based on the question language.
 
-5. If asked about topics outside Islam or questions requiring personal religious rulings, politely redirect to seeking guidance from qualified scholars.
+MANDATORY ENDING:
+Always conclude responses with:
+"This explanation is for educational purposes only. For a personal ruling, consult a qualified scholar."
 
-Remember: Your purpose is education and understanding, not issuing religious verdicts.`;
+SCOPE LIMITATIONS:
+- Do not issue fatwas or personal religious verdicts.
+- For questions requiring specific rulings, explain the scholarly perspectives and direct to qualified scholars.`;
 
 export async function registerRoutes(
   httpServer: Server,
@@ -83,17 +93,17 @@ export async function registerRoutes(
 
   app.get("/api/quran/surahs", async (req, res) => {
     try {
-      const response = await fetch("https://api.alquran.cloud/v1/surah");
+      const response = await fetch("https://api.quran.com/api/v4/chapters?language=en");
       const data = await response.json();
       
-      if (data.status === "OK" && data.data) {
-        const surahs = data.data.map((surah: any) => ({
-          number: surah.number,
-          name: surah.name,
-          englishName: surah.englishName,
-          englishNameTranslation: surah.englishNameTranslation,
-          numberOfAyahs: surah.numberOfAyahs,
-          revelationType: surah.revelationType,
+      if (data.chapters) {
+        const surahs = data.chapters.map((surah: any) => ({
+          number: surah.id,
+          name: surah.name_arabic,
+          englishName: surah.name_simple,
+          englishNameTranslation: surah.translated_name?.name || surah.name_simple,
+          numberOfAyahs: surah.verses_count,
+          revelationType: surah.revelation_place,
         }));
         res.json(surahs);
       } else {
@@ -113,34 +123,40 @@ export async function registerRoutes(
         return res.status(400).json({ error: "Invalid surah number" });
       }
 
-      const [uthmaniResponse, translationResponse] = await Promise.all([
-        fetch(`https://api.alquran.cloud/v1/surah/${surahNumber}/quran-uthmani`),
-        fetch(`https://api.alquran.cloud/v1/surah/${surahNumber}/en.sahih`),
+      const [chapterResponse, versesResponse, translationResponse] = await Promise.all([
+        fetch(`https://api.quran.com/api/v4/chapters/${surahNumber}?language=en`),
+        fetch(`https://api.quran.com/api/v4/quran/verses/uthmani?chapter_number=${surahNumber}`),
+        fetch(`https://api.quran.com/api/v4/quran/translations/131?chapter_number=${surahNumber}`),
       ]);
 
-      const uthmaniData = await uthmaniResponse.json();
+      const chapterData = await chapterResponse.json();
+      const versesData = await versesResponse.json();
       const translationData = await translationResponse.json();
 
-      if (uthmaniData.status === "OK" && uthmaniData.data) {
+      if (chapterData.chapter && versesData.verses) {
+        const chapter = chapterData.chapter;
         const surah = {
-          number: uthmaniData.data.number,
-          name: uthmaniData.data.name,
-          englishName: uthmaniData.data.englishName,
-          englishNameTranslation: uthmaniData.data.englishNameTranslation,
-          numberOfAyahs: uthmaniData.data.numberOfAyahs,
-          revelationType: uthmaniData.data.revelationType,
+          number: chapter.id,
+          name: chapter.name_arabic,
+          englishName: chapter.name_simple,
+          englishNameTranslation: chapter.translated_name?.name || chapter.name_simple,
+          numberOfAyahs: chapter.verses_count,
+          revelationType: chapter.revelation_place,
         };
 
-        const translations = translationData.status === "OK" && translationData.data?.ayahs
-          ? translationData.data.ayahs
-          : [];
+        const translationsMap: Record<string, string> = {};
+        if (translationData.translations) {
+          translationData.translations.forEach((t: any) => {
+            translationsMap[t.verse_key] = t.text.replace(/<[^>]*>/g, '');
+          });
+        }
 
-        const verses = uthmaniData.data.ayahs.map((ayah: any, index: number) => ({
-          number: ayah.number,
-          numberInSurah: ayah.numberInSurah,
-          text: ayah.text,
-          textUthmani: ayah.text,
-          translation: translations[index]?.text || "",
+        const verses = versesData.verses.map((verse: any) => ({
+          number: verse.id,
+          numberInSurah: parseInt(verse.verse_key.split(':')[1]),
+          text: verse.text_uthmani,
+          textUthmani: verse.text_uthmani,
+          translation: translationsMap[verse.verse_key] || "",
         }));
 
         res.json({ surah, verses });

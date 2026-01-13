@@ -36,6 +36,8 @@ const translations: Record<string, Record<Language, string>> = {
   example3: { en: "Explain the importance of prayer in Islam", ar: "اشرح أهمية الصلاة في الإسلام" },
   thinking: { en: "Thinking...", ar: "جاري التفكير..." },
   verse: { en: "Verse", ar: "آية" },
+  previousSurah: { en: "Previous Surah", ar: "السورة السابقة" },
+  nextSurah: { en: "Next Surah", ar: "السورة التالية" },
 };
 
 const LanguageContext = createContext<LanguageContextType | undefined>(undefined);
