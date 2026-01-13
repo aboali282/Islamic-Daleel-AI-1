@@ -7,8 +7,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Separator } from "@/components/ui/separator";
 import { useTheme } from "@/components/theme-provider";
 import { useLanguage } from "@/components/language-context";
-import { useSettings, type Madhhab, type ChatHistoryMode } from "@/components/settings-context";
-import { Moon, Sun, MessageCircle, BookOpen, Languages, Heart, Settings, Type, Scale, HelpCircle, FileText, History } from "lucide-react";
+import { useSettings, type Madhhab, type ChatHistoryMode, type UserMode } from "@/components/settings-context";
+import { Moon, Sun, MessageCircle, BookOpen, Languages, Heart, Settings, Type, Scale, HelpCircle, FileText, History, GraduationCap, User } from "lucide-react";
 
 type FontSize = "small" | "medium" | "large" | "xl";
 
@@ -16,7 +16,7 @@ export function Header() {
   const [location] = useLocation();
   const { theme, setTheme } = useTheme();
   const { language, setLanguage, t } = useLanguage();
-  const { newMuslimMode, setNewMuslimMode, fontSize, setFontSize, madhhab, setMadhhab, chatHistoryMode, setChatHistoryMode } = useSettings();
+  const { newMuslimMode, setNewMuslimMode, fontSize, setFontSize, madhhab, setMadhhab, chatHistoryMode, setChatHistoryMode, userMode, setUserMode } = useSettings();
 
   const fontSizes: FontSize[] = ["small", "medium", "large", "xl"];
 
@@ -97,6 +97,17 @@ export function Header() {
               <span className="hidden sm:inline">{t("favorites")}</span>
             </Button>
           </Link>
+          <Link href="/learning">
+            <Button
+              variant={location === "/learning" ? "default" : "ghost"}
+              size="sm"
+              className="gap-2"
+              data-testid="nav-learning"
+            >
+              <GraduationCap className="h-4 w-4" />
+              <span className="hidden sm:inline">{t("learningTrack")}</span>
+            </Button>
+          </Link>
         </nav>
 
         <div className="flex items-center gap-1">
@@ -146,6 +157,35 @@ export function Header() {
                           {opt.label}
                         </SelectItem>
                       ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <Separator />
+
+                <div className="space-y-2">
+                  <div className="flex items-center gap-2">
+                    <GraduationCap className="w-4 h-4" />
+                    <Label>{t("userMode")}</Label>
+                  </div>
+                  <p className="text-xs text-muted-foreground">{t("userModeDesc")}</p>
+                  <Select value={userMode} onValueChange={(v) => setUserMode(v as UserMode)}>
+                    <SelectTrigger data-testid="select-user-mode">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="general" data-testid="user-mode-general">
+                        <div className="flex items-center gap-2">
+                          <User className="w-3 h-3" />
+                          {t("generalMode")}
+                        </div>
+                      </SelectItem>
+                      <SelectItem value="student" data-testid="user-mode-student">
+                        <div className="flex items-center gap-2">
+                          <GraduationCap className="w-3 h-3" />
+                          {t("studentMode")}
+                        </div>
+                      </SelectItem>
                     </SelectContent>
                   </Select>
                 </div>

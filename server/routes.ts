@@ -136,7 +136,7 @@ export async function registerRoutes(
   
   app.post("/api/chat", async (req, res) => {
     try {
-      const { message, newMuslimMode, madhhab } = req.body;
+      const { message, newMuslimMode, madhhab, userMode } = req.body;
 
       if (!message) {
         return res.status(400).json({ error: "Message is required" });
@@ -159,6 +159,40 @@ export async function registerRoutes(
       }
 
       systemPrompt += `\n\nQUESTION TYPE CLASSIFICATION:\nBefore answering, internally classify the question as one of: QURAN, HADITH, FIQH, AQIDAH, SEERAH, DUA, or CONTEMPORARY.\nThis helps you select the appropriate sources and answer format.\n\nHALLUCINATION GUARD:\nIf you cannot find strong textual evidence (explicit Qur'an verse or Sahih/Hasan hadith):\n1. Do NOT guess or fabricate sources.\n2. Clearly state: "I could not find strong textual evidence directly addressing this question."\n3. Provide any general relevant principles if applicable.\n4. Recommend consulting a qualified scholar.\n5. Mark the response as [CONSULT SCHOLAR].`;
+
+      if (userMode === "student") {
+        systemPrompt += `\n\nSTUDENT MODE - DETAILED RESPONSES:
+You are answering for a student of Islamic knowledge. Provide comprehensive, detailed answers including:
+1. Full citations with Arabic text and English translation
+2. Chain of reasoning showing how the ruling is derived
+3. Mention relevant usul al-fiqh principles (qiyas, ijma, istihsan, etc.)
+4. Note scholarly disagreements with names of scholars/schools
+5. Suggest further reading topics at the end with format: "📚 FURTHER_READING: [topic1], [topic2], [topic3]"
+6. Define key Arabic terminology with format: "📖 TERMINOLOGY: [term1: definition], [term2: definition]"
+7. For contemporary issues, include historical context with format:
+   "📜 HISTORICAL_EVOLUTION:
+   EARLY: [early scholarly views with dates/names]
+   MODERN: [modern scholarly views with dates/names]"
+8. When multiple scholarly bodies have opinions, include:
+   "⚖️ FATWA_COMPARISON:
+   [Body1]: [Opinion]
+   [Body2]: [Opinion]"
+9. For every answer, provide an evidence map showing how the answer was derived:
+   "🗺️ EVIDENCE_MAP:
+   QURAN: [list of verses used]
+   HADITH: [list of hadiths used]
+   FIQH_PRINCIPLES: [list of principles like qiyas, ijma, maslaha]
+   CONCLUSION: [brief scholarly conclusion]"`;
+      } else {
+        systemPrompt += `\n\nGENERAL USER MODE - SIMPLIFIED RESPONSES:
+You are answering for a general user. Provide clear, practical answers:
+1. Focus on the main practical guidance
+2. Use simple language, minimize Arabic terms
+3. Keep answers concise (2-4 paragraphs)
+4. Cite sources but don't overload with technical details
+5. Skip scholarly disagreements unless essential
+6. Focus on what the majority of scholars agree upon`;
+      }
 
       const stream = await openai.chat.completions.create({
         model: "gpt-4o",

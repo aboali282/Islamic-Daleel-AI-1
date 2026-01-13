@@ -14,6 +14,7 @@ import MushafPage from "@/pages/mushaf";
 import FavoritesPage from "@/pages/favorites";
 import SourcesPage from "@/pages/sources";
 import FAQPage from "@/pages/faq";
+import LearningTrackPage from "@/pages/learning-track";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -26,6 +27,7 @@ function Router() {
       <Route path="/favorites" component={FavoritesPage} />
       <Route path="/sources" component={SourcesPage} />
       <Route path="/faq" component={FAQPage} />
+      <Route path="/learning" component={LearningTrackPage} />
       <Route component={NotFound} />
     </Switch>
   );

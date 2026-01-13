@@ -8,19 +8,36 @@ import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { useLanguage } from "@/components/language-context";
 import { useSettings } from "@/components/settings-context";
-import { Send, User, Sparkles, BookOpen, Quote, Loader2, ExternalLink, CheckCircle, AlertTriangle, HelpCircle, Shield } from "lucide-react";
+import { Send, User, Sparkles, BookOpen, Quote, Loader2, ExternalLink, CheckCircle, AlertTriangle, HelpCircle, Shield, History, Scale, GraduationCap, BookMarked, Map } from "lucide-react";
 import type { ChatMessage, Source, AnswerQuality } from "@shared/schema";
+
+interface EvidenceMap {
+  quran: string[];
+  hadith: string[];
+  fiqhPrinciples: string[];
+  conclusion: string;
+}
 
 interface ParsedContent {
   quality: AnswerQuality | null;
   cleanContent: string;
   isHallucinationGuard: boolean;
+  furtherReading: string[];
+  terminology: { term: string; definition: string }[];
+  historicalEvolution: { early: string; modern: string } | null;
+  fatwaComparison: { body: string; opinion: string }[];
+  evidenceMap: EvidenceMap | null;
 }
 
 function parseContent(content: string): ParsedContent {
   let cleanContent = content;
   let quality: AnswerQuality | null = null;
   let isHallucinationGuard = false;
+  let furtherReading: string[] = [];
+  let terminology: { term: string; definition: string }[] = [];
+  let historicalEvolution: { early: string; modern: string } | null = null;
+  let fatwaComparison: { body: string; opinion: string }[] = [];
+  let evidenceMap: EvidenceMap | null = null;
 
   const labels: { pattern: RegExp; quality: AnswerQuality }[] = [
     { pattern: /^\s*\[TEXT-BASED\]\s*/i, quality: "text-based" },
@@ -50,14 +67,73 @@ function parseContent(content: string): ParsedContent {
     }
   }
 
-  return { quality, cleanContent: cleanContent.trim(), isHallucinationGuard };
+  const furtherReadingMatch = cleanContent.match(/📚\s*FURTHER[_\s]?READING:?\s*([^\n]+(?:\n[-•*]\s*[^\n]+)*)/i);
+  if (furtherReadingMatch) {
+    const rawText = furtherReadingMatch[1].replace(/\n[-•*]\s*/g, ', ');
+    furtherReading = rawText.split(/[,;]/).map(s => s.trim().replace(/^[-•*]\s*/, '')).filter(Boolean);
+    cleanContent = cleanContent.replace(/📚\s*FURTHER[_\s]?READING:?[^\n]+(?:\n[-•*]\s*[^\n]+)*/gi, '');
+  }
+
+  const terminologyMatch = cleanContent.match(/📖\s*TERMINOLOGY:?\s*([^\n]+(?:\n[-•*]\s*[^\n]+)*)/i);
+  if (terminologyMatch) {
+    const rawText = terminologyMatch[1].replace(/\n[-•*]\s*/g, ', ');
+    const terms = rawText.split(/[,;]/).map(s => s.trim());
+    terminology = terms.map(t => {
+      const parts = t.split(/[:\-–—]/).map(s => s.trim());
+      return { term: parts[0] || '', definition: parts.slice(1).join(' ') || '' };
+    }).filter(t => t.term && t.term.length > 1);
+    cleanContent = cleanContent.replace(/📖\s*TERMINOLOGY:?[^\n]+(?:\n[-•*]\s*[^\n]+)*/gi, '');
+  }
+
+  const historyMatch = cleanContent.match(/📜\s*HISTORICAL_EVOLUTION:[\s\S]*?EARLY:?\s*([^\n]+)[\s\S]*?MODERN:?\s*([^\n]+)/i);
+  if (historyMatch) {
+    historicalEvolution = { early: historyMatch[1].trim().replace(/^[-•*]\s*/, ''), modern: historyMatch[2].trim().replace(/^[-•*]\s*/, '') };
+    cleanContent = cleanContent.replace(/📜\s*HISTORICAL_EVOLUTION:[\s\S]*?MODERN:?[^\n]+\n?/gi, '');
+  }
+
+  const fatwaMatch = cleanContent.match(/⚖️\s*FATWA_COMPARISON:\s*([\s\S]*?)(?=📖|📚|📜|⚖️|$)/i);
+  if (fatwaMatch) {
+    const lines = fatwaMatch[1].trim().split('\n').filter(l => l.trim());
+    fatwaComparison = lines.map(line => {
+      const colonIdx = line.indexOf(':');
+      if (colonIdx > 0) {
+        return { body: line.slice(0, colonIdx).trim(), opinion: line.slice(colonIdx + 1).trim() };
+      }
+      return null;
+    }).filter((f): f is { body: string; opinion: string } => f !== null);
+    cleanContent = cleanContent.replace(/⚖️\s*FATWA_COMPARISON:[\s\S]*?(?=📖|📚|📜|$)/gi, '');
+  }
+
+  const evidenceMapMatch = cleanContent.match(/🗺️\s*EVIDENCE[_\s]?MAP:?\s*([\s\S]*?)(?=📖|📚|📜|⚖️|🗺️|\n\n[A-Z]|$)/i);
+  if (evidenceMapMatch) {
+    const block = evidenceMapMatch[1];
+    const quranMatch = block.match(/QURAN:?\s*([^\n]+(?:\n[-•*]\s*[^\n]+)*)/i);
+    const hadithMatch = block.match(/HADITH:?\s*([^\n]+(?:\n[-•*]\s*[^\n]+)*)/i);
+    const fiqhMatch = block.match(/FIQH[_\s]?PRINCIPLES:?\s*([^\n]+(?:\n[-•*]\s*[^\n]+)*)/i);
+    const conclusionMatch = block.match(/CONCLUSION:?\s*([^\n]+)/i);
+    
+    const parseList = (raw: string | undefined) => {
+      if (!raw) return [];
+      return raw.replace(/\n[-•*]\s*/g, ', ').split(/[,;]/).map(s => s.trim().replace(/^[-•*]\s*/, '')).filter(s => s.length > 1);
+    };
+    
+    evidenceMap = {
+      quran: parseList(quranMatch?.[1]),
+      hadith: parseList(hadithMatch?.[1]),
+      fiqhPrinciples: parseList(fiqhMatch?.[1]),
+      conclusion: conclusionMatch ? conclusionMatch[1].trim() : '',
+    };
+    cleanContent = cleanContent.replace(/🗺️\s*EVIDENCE[_\s]?MAP:?[\s\S]*?(?=📖|📚|📜|⚖️|\n\n[A-Z]|$)/gi, '');
+  }
+
+  return { quality, cleanContent: cleanContent.trim(), isHallucinationGuard, furtherReading, terminology, historicalEvolution, fatwaComparison, evidenceMap };
 }
 
 const CHAT_TRANSCRIPT_KEY = "daleel-chat-transcript";
 
 export default function ChatPage() {
   const { t, isRTL } = useLanguage();
-  const { newMuslimMode, madhhab, chatHistoryMode } = useSettings();
+  const { newMuslimMode, madhhab, chatHistoryMode, userMode, trackTopic } = useSettings();
   const [messages, setMessages] = useState<ChatMessage[]>(() => {
     if (chatHistoryMode === "save") {
       try {
@@ -105,6 +181,11 @@ export default function ChatPage() {
     setInput("");
     setIsLoading(true);
 
+    const topicKeywords = userMessage.content.toLowerCase().match(/(prayer|salah|zakat|fasting|sawm|hajj|quran|hadith|wudu|ablution|marriage|divorce|inheritance|dua|tawhid|shirk|sunnah|fiqh|aqidah|seerah|ramadan|eid|jannah|jahannam|angels|prophet|messenger|imam|madhhab|halal|haram|zakah|pilgrimage|mosque|masjid|صلاة|زكاة|صوم|حج|قرآن|حديث|وضوء|زواج|طلاق|ميراث|دعاء|توحيد|شرك|سنة|فقه|عقيدة|سيرة|رمضان|عيد|جنة|جهنم|ملائكة|نبي|رسول|إمام|مذهب|حلال|حرام)/g);
+    if (topicKeywords) {
+      topicKeywords.forEach(topic => trackTopic(topic));
+    }
+
     const assistantMessage: ChatMessage = {
       id: (Date.now() + 1).toString(),
       role: "assistant",
@@ -116,7 +197,7 @@ export default function ChatPage() {
       const response = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message: input.trim(), newMuslimMode, madhhab }),
+        body: JSON.stringify({ message: input.trim(), newMuslimMode, madhhab, userMode }),
       });
 
       if (!response.ok) throw new Error("Failed to send message");
@@ -491,6 +572,132 @@ function MessageBubble({
             </>
           )}
         </Card>
+
+        {!isUser && parsed.historicalEvolution && (
+          <Card className="mt-3 p-3 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800">
+            <div className="flex items-center gap-2 mb-2">
+              <History className="w-4 h-4 text-blue-600" />
+              <span className="text-sm font-medium text-blue-800 dark:text-blue-200">{t("historicalEvolution")}</span>
+            </div>
+            <div className="space-y-2 text-sm">
+              <div className="flex gap-2">
+                <Badge variant="outline" className="shrink-0">{t("earlyOpinions")}</Badge>
+                <span className="text-muted-foreground">{parsed.historicalEvolution.early}</span>
+              </div>
+              <div className="flex gap-2">
+                <Badge variant="default" className="shrink-0">{t("modernOpinions")}</Badge>
+                <span className="text-muted-foreground">{parsed.historicalEvolution.modern}</span>
+              </div>
+            </div>
+          </Card>
+        )}
+
+        {!isUser && parsed.fatwaComparison.length > 0 && (
+          <Card className="mt-3 p-3 bg-purple-50 dark:bg-purple-900/20 border-purple-200 dark:border-purple-800">
+            <div className="flex items-center gap-2 mb-2">
+              <Scale className="w-4 h-4 text-purple-600" />
+              <span className="text-sm font-medium text-purple-800 dark:text-purple-200">{t("fatwaComparison")}</span>
+            </div>
+            <div className="space-y-2">
+              {parsed.fatwaComparison.map((f, idx) => (
+                <div key={idx} className="flex gap-2 text-sm">
+                  <Badge variant="secondary" className="shrink-0">{f.body}</Badge>
+                  <span className="text-muted-foreground">{f.opinion}</span>
+                </div>
+              ))}
+            </div>
+          </Card>
+        )}
+
+        {!isUser && parsed.evidenceMap && (parsed.evidenceMap.quran.length > 0 || parsed.evidenceMap.hadith.length > 0 || parsed.evidenceMap.fiqhPrinciples.length > 0) && (
+          <Card className="mt-3 p-3 bg-indigo-50 dark:bg-indigo-900/20 border-indigo-200 dark:border-indigo-800">
+            <div className="flex items-center gap-2 mb-3">
+              <Map className="w-4 h-4 text-indigo-600" />
+              <span className="text-sm font-medium text-indigo-800 dark:text-indigo-200">{t("evidenceMap")}</span>
+            </div>
+            <div className="space-y-3">
+              {parsed.evidenceMap.quran.length > 0 && (
+                <div>
+                  <div className="flex items-center gap-1 mb-1">
+                    <BookOpen className="w-3 h-3 text-primary" />
+                    <span className="text-xs font-medium">{t("quranEvidence")}</span>
+                  </div>
+                  <div className="flex flex-wrap gap-1">
+                    {parsed.evidenceMap.quran.map((v, idx) => (
+                      <Badge key={idx} variant="outline" className="text-xs">{v}</Badge>
+                    ))}
+                  </div>
+                </div>
+              )}
+              {parsed.evidenceMap.hadith.length > 0 && (
+                <div>
+                  <div className="flex items-center gap-1 mb-1">
+                    <Quote className="w-3 h-3 text-primary" />
+                    <span className="text-xs font-medium">{t("hadithEvidence")}</span>
+                  </div>
+                  <div className="flex flex-wrap gap-1">
+                    {parsed.evidenceMap.hadith.map((h, idx) => (
+                      <Badge key={idx} variant="outline" className="text-xs">{h}</Badge>
+                    ))}
+                  </div>
+                </div>
+              )}
+              {parsed.evidenceMap.fiqhPrinciples.length > 0 && (
+                <div>
+                  <div className="flex items-center gap-1 mb-1">
+                    <Scale className="w-3 h-3 text-primary" />
+                    <span className="text-xs font-medium">{t("fiqhPrinciples")}</span>
+                  </div>
+                  <div className="flex flex-wrap gap-1">
+                    {parsed.evidenceMap.fiqhPrinciples.map((p, idx) => (
+                      <Badge key={idx} variant="secondary" className="text-xs">{p}</Badge>
+                    ))}
+                  </div>
+                </div>
+              )}
+              {parsed.evidenceMap.conclusion && (
+                <div className="pt-2 border-t border-indigo-200 dark:border-indigo-700">
+                  <div className="flex items-center gap-1 mb-1">
+                    <CheckCircle className="w-3 h-3 text-primary" />
+                    <span className="text-xs font-medium">{t("scholarlyConclusion")}</span>
+                  </div>
+                  <p className="text-sm text-muted-foreground">{parsed.evidenceMap.conclusion}</p>
+                </div>
+              )}
+            </div>
+          </Card>
+        )}
+
+        {!isUser && parsed.terminology.length > 0 && (
+          <Card className="mt-3 p-3 bg-green-50 dark:bg-green-900/20 border-green-200 dark:border-green-800">
+            <div className="flex items-center gap-2 mb-2">
+              <GraduationCap className="w-4 h-4 text-green-600" />
+              <span className="text-sm font-medium text-green-800 dark:text-green-200">{t("terminology")}</span>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {parsed.terminology.map((t, idx) => (
+                <div key={idx} className="text-sm">
+                  <span className="font-medium">{t.term}</span>
+                  {t.definition && <span className="text-muted-foreground">: {t.definition}</span>}
+                </div>
+              ))}
+            </div>
+          </Card>
+        )}
+
+        {!isUser && parsed.furtherReading.length > 0 && (
+          <Card className="mt-3 p-3 bg-orange-50 dark:bg-orange-900/20 border-orange-200 dark:border-orange-800">
+            <div className="flex items-center gap-2 mb-2">
+              <BookMarked className="w-4 h-4 text-orange-600" />
+              <span className="text-sm font-medium text-orange-800 dark:text-orange-200">{t("furtherReading")}</span>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {parsed.furtherReading.map((topic, idx) => (
+                <Badge key={idx} variant="outline" className="text-xs">{topic}</Badge>
+              ))}
+            </div>
+          </Card>
+        )}
 
         {message.sources && message.sources.length > 0 && (
           <div className="mt-3 space-y-2">
