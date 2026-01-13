@@ -6,6 +6,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { ThemeProvider } from "@/components/theme-provider";
 import { LanguageProvider } from "@/components/language-context";
 import { SettingsProvider } from "@/components/settings-context";
+import { FavoritesProvider } from "@/components/favorites-context";
 import { Header } from "@/components/header";
 import ChatPage from "@/pages/chat";
 import QuranPage from "@/pages/quran";
@@ -39,13 +40,15 @@ function App() {
       <ThemeProvider defaultTheme="light" storageKey="daleel-ui-theme">
         <LanguageProvider>
           <SettingsProvider>
-            <TooltipProvider>
-              <div className="min-h-screen bg-background text-foreground">
-                <Header />
-                <Router />
-              </div>
-              <Toaster />
-            </TooltipProvider>
+            <FavoritesProvider>
+              <TooltipProvider>
+                <div className="min-h-screen bg-background text-foreground">
+                  <Header />
+                  <Router />
+                </div>
+                <Toaster />
+              </TooltipProvider>
+            </FavoritesProvider>
           </SettingsProvider>
         </LanguageProvider>
       </ThemeProvider>

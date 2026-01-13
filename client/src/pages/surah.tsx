@@ -4,7 +4,8 @@ import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useLanguage } from "@/components/language-context";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { useFavorites } from "@/components/favorites-context";
+import { ChevronLeft, ChevronRight, Star } from "lucide-react";
 import type { Surah, Verse } from "@shared/schema";
 
 export default function SurahPage() {
@@ -65,7 +66,7 @@ export default function SurahPage() {
               )}
 
               {verses.map((verse) => (
-                <VerseBlock key={verse.numberInSurah} verse={verse} />
+                <VerseBlock key={verse.numberInSurah} verse={verse} surahNumber={surahNumber} surahName={surah?.englishName || ""} />
               ))}
             </div>
           )}
@@ -98,17 +99,47 @@ export default function SurahPage() {
   );
 }
 
-function VerseBlock({ verse }: { verse: Verse }) {
+function VerseBlock({ verse, surahNumber, surahName }: { verse: Verse; surahNumber: number; surahName: string }) {
+  const { t } = useLanguage();
+  const { addFavorite, removeFavorite, isFavorite, getFavoriteId } = useFavorites();
+  const reference = `${surahNumber}:${verse.numberInSurah}`;
+  const favorited = isFavorite("quran", reference);
+
+  const handleToggleFavorite = () => {
+    if (favorited) {
+      const id = getFavoriteId("quran", reference);
+      if (id) removeFavorite(id);
+    } else {
+      addFavorite({
+        type: "quran",
+        reference,
+        textArabic: verse.textUthmani || verse.text,
+        textEnglish: verse.translation || `${surahName} ${reference}`,
+      });
+    }
+  };
+
   return (
     <div
-      className="py-6 border-b border-border/50 last:border-0"
+      className="py-6 border-b border-border/50 last:border-0 group"
       data-testid={`verse-${verse.numberInSurah}`}
     >
       <div className="flex items-start gap-4">
-        <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center shrink-0 sticky top-4">
-          <span className="text-sm font-semibold text-primary font-arabic">
-            {verse.numberInSurah.toLocaleString("ar-EG")}
-          </span>
+        <div className="flex flex-col items-center gap-2 shrink-0">
+          <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center sticky top-4">
+            <span className="text-sm font-semibold text-primary font-arabic">
+              {verse.numberInSurah.toLocaleString("ar-EG")}
+            </span>
+          </div>
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={handleToggleFavorite}
+            className={`opacity-0 group-hover:opacity-100 transition-opacity ${favorited ? "opacity-100" : ""}`}
+            data-testid={`button-favorite-${verse.numberInSurah}`}
+          >
+            <Star className={`w-4 h-4 ${favorited ? "fill-yellow-500 text-yellow-500" : ""}`} />
+          </Button>
         </div>
         <div className="flex-1 space-y-4">
           <p

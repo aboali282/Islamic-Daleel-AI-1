@@ -8,7 +8,8 @@ import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { useLanguage } from "@/components/language-context";
 import { useSettings } from "@/components/settings-context";
-import { Send, User, Sparkles, BookOpen, Quote, Loader2, ExternalLink, CheckCircle, AlertTriangle, HelpCircle, Shield, History, Scale, GraduationCap, BookMarked, Map } from "lucide-react";
+import { Send, User, Sparkles, BookOpen, Quote, Loader2, ExternalLink, CheckCircle, AlertTriangle, HelpCircle, Shield, History, Scale, GraduationCap, BookMarked, Map, Star } from "lucide-react";
+import { useFavorites } from "@/components/favorites-context";
 import type { ChatMessage, Source, AnswerQuality } from "@shared/schema";
 
 interface EvidenceMap {
@@ -529,9 +530,26 @@ function MessageBubble({
   isLoading: boolean;
 }) {
   const { t } = useLanguage();
+  const { addFavorite, removeFavorite, isFavorite, getFavoriteId } = useFavorites();
   const isUser = message.role === "user";
 
   const parsed = useMemo(() => parseContent(message.content), [message.content]);
+  
+  const chatReference = `chat-${message.id}`;
+  const favorited = !isUser && isFavorite("chat", chatReference);
+
+  const handleToggleFavorite = () => {
+    if (favorited) {
+      const id = getFavoriteId("chat", chatReference);
+      if (id) removeFavorite(id);
+    } else {
+      addFavorite({
+        type: "chat",
+        reference: chatReference,
+        textEnglish: parsed.cleanContent.slice(0, 300) + (parsed.cleanContent.length > 300 ? "..." : ""),
+      });
+    }
+  };
 
   return (
     <div
@@ -569,6 +587,20 @@ function MessageBubble({
               <div className="prose prose-sm dark:prose-invert max-w-none">
                 <p className="whitespace-pre-wrap m-0">{isUser ? message.content : parsed.cleanContent}</p>
               </div>
+              {!isUser && !isLoading && (
+                <div className="flex justify-end mt-2 pt-2 border-t border-border/50">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={handleToggleFavorite}
+                    className="gap-1"
+                    data-testid={`button-favorite-answer-${message.id}`}
+                  >
+                    <Star className={`w-4 h-4 ${favorited ? "fill-yellow-500 text-yellow-500" : ""}`} />
+                    <span className="text-xs">{favorited ? t("favorited") : t("favorite")}</span>
+                  </Button>
+                </div>
+              )}
             </>
           )}
         </Card>
