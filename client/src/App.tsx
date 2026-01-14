@@ -1,3 +1,4 @@
+import { useState, useEffect, Suspense, lazy } from "react";
 import { Switch, Route } from "wouter";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
@@ -8,6 +9,7 @@ import { LanguageProvider } from "@/components/language-context";
 import { SettingsProvider } from "@/components/settings-context";
 import { FavoritesProvider } from "@/components/favorites-context";
 import { Header } from "@/components/header";
+import { LoadingScreen } from "@/components/loading-screen";
 import ChatPage from "@/pages/chat";
 import QuranPage from "@/pages/quran";
 import SurahPage from "@/pages/surah";
@@ -35,6 +37,21 @@ function Router() {
 }
 
 function App() {
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setIsLoading(false), 800);
+    return () => clearTimeout(timer);
+  }, []);
+
+  if (isLoading) {
+    return (
+      <ThemeProvider defaultTheme="light" storageKey="daleel-ui-theme">
+        <LoadingScreen />
+      </ThemeProvider>
+    );
+  }
+
   return (
     <QueryClientProvider client={queryClient}>
       <ThemeProvider defaultTheme="light" storageKey="daleel-ui-theme">
