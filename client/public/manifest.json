@@ -1,0 +1,18 @@
+{
+  "name": "Daleel - Islamic AI Assistant",
+  "short_name": "Daleel",
+  "description": "Islamic AI chatbot answering questions using the Qur'an and authentic Sunnah",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#1a1a1a",
+  "theme_color": "#2d6b4f",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/logo-full.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -9,6 +9,7 @@ import { useTheme } from "@/components/theme-provider";
 import { useLanguage } from "@/components/language-context";
 import { useSettings, type Madhhab, type ChatHistoryMode, type UserMode } from "@/components/settings-context";
 import { Moon, Sun, MessageCircle, BookOpen, Languages, Heart, Settings, Type, Scale, HelpCircle, FileText, History, GraduationCap, User } from "lucide-react";
+import daleelLogo from "@/assets/daleel-logo.jpg";
 
 type FontSize = "small" | "medium" | "large" | "xl";
 
@@ -41,14 +42,16 @@ export function Header() {
       <div className="flex h-14 items-center justify-between gap-4 px-4 md:px-6">
         <div className="flex items-center gap-2">
           <Link href="/">
-            <span 
-              className="text-xl font-semibold text-primary cursor-pointer hover-elevate px-2 py-1 rounded-md"
+            <div 
+              className="flex items-center gap-2 cursor-pointer hover-elevate px-2 py-1 rounded-md"
               data-testid="link-home"
             >
-              <span className="font-arabic">دليل</span>
-              <span className="mx-2 text-muted-foreground">|</span>
-              <span>Daleel</span>
-            </span>
+              <img 
+                src={daleelLogo} 
+                alt="Daleel Logo" 
+                className="h-8 w-auto object-contain"
+              />
+            </div>
           </Link>
         </div>
 
