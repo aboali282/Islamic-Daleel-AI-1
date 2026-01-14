@@ -43,13 +43,13 @@ export function Header() {
         <div className="flex items-center gap-2">
           <Link href="/">
             <div 
-              className="flex items-center gap-2 cursor-pointer hover-elevate px-2 py-1 rounded-md"
+              className="flex items-center gap-3 cursor-pointer hover-elevate px-2 py-1 rounded-md"
               data-testid="link-home"
             >
               <img 
                 src={daleelLogo} 
                 alt="Daleel Logo" 
-                className="h-8 w-auto object-contain"
+                className="h-10 w-auto object-contain"
               />
             </div>
           </Link>
