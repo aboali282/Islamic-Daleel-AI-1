@@ -8,7 +8,7 @@ import { Separator } from "@/components/ui/separator";
 import { useTheme } from "@/components/theme-provider";
 import { useLanguage } from "@/components/language-context";
 import { useSettings, type Madhhab, type ChatHistoryMode, type UserMode } from "@/components/settings-context";
-import { Moon, Sun, MessageCircle, BookOpen, Languages, Heart, Settings, Type, Scale, HelpCircle, FileText, History, GraduationCap, User } from "lucide-react";
+import { Moon, Sun, MessageCircle, BookOpen, Languages, Heart, Settings, Type, Scale, HelpCircle, FileText, History, GraduationCap, User, Wind } from "lucide-react";
 import daleelLogo from "@/assets/daleel-logo-latest.jpg";
 
 type FontSize = "small" | "medium" | "large" | "xl";
@@ -109,6 +109,17 @@ export function Header() {
             >
               <GraduationCap className="h-4 w-4" />
               <span className="hidden sm:inline">{t("learningTrack")}</span>
+            </Button>
+          </Link>
+          <Link href="/adhkar">
+            <Button
+              variant={location === "/adhkar" ? "default" : "ghost"}
+              size="sm"
+              className="gap-2"
+              data-testid="nav-adhkar"
+            >
+              <Wind className="h-4 w-4" />
+              <span className="hidden sm:inline">{t("adhkar")}</span>
             </Button>
           </Link>
         </nav>

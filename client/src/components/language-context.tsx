@@ -157,6 +157,9 @@ const translations: Record<string, Record<Language, string>> = {
   fiqhPrinciples: { en: "Fiqh Principles", ar: "القواعد الفقهية" },
   scholarlyConclusion: { en: "Scholarly Conclusion", ar: "الخلاصة العلمية" },
   privateNote: { en: "All data stored locally on your device only.", ar: "جميع البيانات مخزنة محلياً على جهازك فقط." },
+  adhkar: { en: "Adhkar", ar: "الأذكار" },
+  adhkarAndTasbih: { en: "Adhkar & Tasbih", ar: "الأذكار والتسبيح" },
+  tasbih: { en: "Tasbih", ar: "التسبيحة" },
 };
 
 const LanguageContext = createContext<LanguageContextType | undefined>(undefined);

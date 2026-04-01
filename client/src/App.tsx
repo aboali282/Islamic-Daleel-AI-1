@@ -18,6 +18,7 @@ import FavoritesPage from "@/pages/favorites";
 import SourcesPage from "@/pages/sources";
 import FAQPage from "@/pages/faq";
 import LearningTrackPage from "@/pages/learning-track";
+import AdhkarPage from "@/pages/adhkar";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -31,6 +32,7 @@ function Router() {
       <Route path="/sources" component={SourcesPage} />
       <Route path="/faq" component={FAQPage} />
       <Route path="/learning" component={LearningTrackPage} />
+      <Route path="/adhkar" component={AdhkarPage} />
       <Route component={NotFound} />
     </Switch>
   );
