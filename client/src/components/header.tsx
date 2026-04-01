@@ -9,7 +9,7 @@ import { useTheme } from "@/components/theme-provider";
 import { useLanguage } from "@/components/language-context";
 import { useSettings, type Madhhab, type ChatHistoryMode, type UserMode } from "@/components/settings-context";
 import { Moon, Sun, MessageCircle, BookOpen, Languages, Heart, Settings, Type, Scale, HelpCircle, FileText, History, GraduationCap, User } from "lucide-react";
-import daleelLogo from "@/assets/daleel-logo-new.jpg";
+import daleelLogo from "@/assets/daleel-logo-latest.jpg";
 
 type FontSize = "small" | "medium" | "large" | "xl";
 
