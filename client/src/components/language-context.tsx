@@ -160,6 +160,9 @@ const translations: Record<string, Record<Language, string>> = {
   adhkar: { en: "Adhkar", ar: "الأذكار" },
   adhkarAndTasbih: { en: "Adhkar & Tasbih", ar: "الأذكار والتسبيح" },
   tasbih: { en: "Tasbih", ar: "التسبيحة" },
+  prayerTimes: { en: "Prayer Times", ar: "مواقيت الصلاة" },
+  qibla: { en: "Qibla", ar: "القبلة" },
+  more: { en: "More", ar: "المزيد" },
 };
 
 const LanguageContext = createContext<LanguageContextType | undefined>(undefined);

@@ -8,7 +8,7 @@ import { Separator } from "@/components/ui/separator";
 import { useTheme } from "@/components/theme-provider";
 import { useLanguage } from "@/components/language-context";
 import { useSettings, type Madhhab, type ChatHistoryMode, type UserMode } from "@/components/settings-context";
-import { Moon, Sun, MessageCircle, BookOpen, Languages, Heart, Settings, Type, Scale, HelpCircle, FileText, History, GraduationCap, User, Wind } from "lucide-react";
+import { Moon, Sun, MessageCircle, BookOpen, Languages, Heart, Settings, Type, Scale, HelpCircle, FileText, History, GraduationCap, User, Wind, Clock, MoreHorizontal } from "lucide-react";
 import daleelLogo from "@/assets/daleel-logo-latest.jpg";
 
 type FontSize = "small" | "medium" | "large" | "xl";
@@ -56,72 +56,65 @@ export function Header() {
         </div>
 
         <nav className="flex items-center gap-1">
+          {/* Primary nav – always visible */}
           <Link href="/">
-            <Button
-              variant={location === "/" ? "default" : "ghost"}
-              size="sm"
-              className="gap-2"
-              data-testid="nav-chat"
-            >
+            <Button variant={location === "/" ? "default" : "ghost"} size="sm" className="gap-2" data-testid="nav-chat">
               <MessageCircle className="h-4 w-4" />
               <span className="hidden sm:inline">{t("chat")}</span>
             </Button>
           </Link>
           <Link href="/quran">
-            <Button
-              variant={location.startsWith("/quran") || location.startsWith("/mushaf") ? "default" : "ghost"}
-              size="sm"
-              className="gap-2"
-              data-testid="nav-quran"
-            >
+            <Button variant={location.startsWith("/quran") || location.startsWith("/mushaf") ? "default" : "ghost"} size="sm" className="gap-2" data-testid="nav-quran">
               <BookOpen className="h-4 w-4" />
               <span className="hidden sm:inline">{t("quran")}</span>
             </Button>
           </Link>
-          <Link href="/faq">
-            <Button
-              variant={location === "/faq" ? "default" : "ghost"}
-              size="sm"
-              className="gap-2"
-              data-testid="nav-faq"
-            >
-              <HelpCircle className="h-4 w-4" />
-              <span className="hidden sm:inline">{t("faq")}</span>
-            </Button>
-          </Link>
-          <Link href="/favorites">
-            <Button
-              variant={location === "/favorites" ? "default" : "ghost"}
-              size="sm"
-              className="gap-2"
-              data-testid="nav-favorites"
-            >
-              <Heart className="h-4 w-4" />
-              <span className="hidden sm:inline">{t("favorites")}</span>
-            </Button>
-          </Link>
-          <Link href="/learning">
-            <Button
-              variant={location === "/learning" ? "default" : "ghost"}
-              size="sm"
-              className="gap-2"
-              data-testid="nav-learning"
-            >
-              <GraduationCap className="h-4 w-4" />
-              <span className="hidden sm:inline">{t("learningTrack")}</span>
-            </Button>
-          </Link>
           <Link href="/adhkar">
-            <Button
-              variant={location === "/adhkar" ? "default" : "ghost"}
-              size="sm"
-              className="gap-2"
-              data-testid="nav-adhkar"
-            >
+            <Button variant={location === "/adhkar" ? "default" : "ghost"} size="sm" className="gap-2" data-testid="nav-adhkar">
               <Wind className="h-4 w-4" />
               <span className="hidden sm:inline">{t("adhkar")}</span>
             </Button>
           </Link>
+          <Link href="/prayer-times">
+            <Button variant={location === "/prayer-times" ? "default" : "ghost"} size="sm" className="gap-2" data-testid="nav-prayer-times">
+              <Clock className="h-4 w-4" />
+              <span className="hidden sm:inline">{t("prayerTimes")}</span>
+            </Button>
+          </Link>
+
+          {/* More menu – secondary pages */}
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button
+                variant={["/favorites", "/faq", "/learning"].includes(location) ? "default" : "ghost"}
+                size="sm"
+                className="gap-1"
+                data-testid="nav-more"
+              >
+                <MoreHorizontal className="h-4 w-4" />
+                <span className="hidden sm:inline text-xs">{t("more")}</span>
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-48 p-1" align="center">
+              <div className="flex flex-col gap-0.5">
+                <Link href="/favorites">
+                  <Button variant={location === "/favorites" ? "secondary" : "ghost"} size="sm" className="w-full justify-start gap-2" data-testid="nav-favorites">
+                    <Heart className="h-4 w-4" />{t("favorites")}
+                  </Button>
+                </Link>
+                <Link href="/faq">
+                  <Button variant={location === "/faq" ? "secondary" : "ghost"} size="sm" className="w-full justify-start gap-2" data-testid="nav-faq">
+                    <HelpCircle className="h-4 w-4" />{t("faq")}
+                  </Button>
+                </Link>
+                <Link href="/learning">
+                  <Button variant={location === "/learning" ? "secondary" : "ghost"} size="sm" className="w-full justify-start gap-2" data-testid="nav-learning">
+                    <GraduationCap className="h-4 w-4" />{t("learningTrack")}
+                  </Button>
+                </Link>
+              </div>
+            </PopoverContent>
+          </Popover>
         </nav>
 
         <div className="flex items-center gap-1">
