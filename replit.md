@@ -36,7 +36,15 @@ Preferred communication style: Simple, everyday language.
 2. **Shared Schema**: Database schema defined in `shared/` directory for type safety across client and server
 3. **Islamic System Prompt**: Carefully crafted AI prompt ensures responses cite Qur'an verses and authentic Hadith while avoiding religious rulings
 4. **Typography System**: Specialized Arabic font support (Scheherazade New, Amiri) for proper Uthmani script rendering
-5. **Theme System**: Light/dark mode with Islamic green color palette
+5. **Theme System**: Light/dark mode with Islamic green color palette + 6 animated background themes for dark mode
+6. **Background Theme System**: 6 animated Islamic backgrounds selectable from Settings — each self-contained component with 60fps CSS animations. Themes: Arabesque Gold, Night Sky & Mosque, Aurora Haram, Desert Dusk, Kaaba Minimal, Green Dome. Persisted to localStorage. Smooth crossfade transitions between themes.
+
+### Background Theme Architecture
+- `client/src/components/background-theme-context.tsx` — global context + BgThemeId type + BG_THEMES metadata
+- `client/src/components/backgrounds/` — one file per theme + `background-switcher.tsx` (crossfade logic) + `theme-picker.tsx` (Settings UI)
+- Themes render at `position: fixed, z-index: -1` (dark mode only)
+- Main app container becomes transparent when a theme is active, letting the background show through
+- All animations: CSS keyframes using transform/opacity only for GPU-accelerated 60fps
 
 ### Project Structure
 ```

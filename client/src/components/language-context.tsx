@@ -163,6 +163,8 @@ const translations: Record<string, Record<Language, string>> = {
   prayerTimes: { en: "Prayer Times", ar: "مواقيت الصلاة" },
   qibla: { en: "Qibla", ar: "القبلة" },
   more: { en: "More", ar: "المزيد" },
+  backgroundTheme: { en: "Background Theme", ar: "خلفية التطبيق" },
+  backgroundThemeDesc: { en: "Animated background for dark mode", ar: "خلفية متحركة للوضع الداكن" },
 };
 
 const LanguageContext = createContext<LanguageContextType | undefined>(undefined);

@@ -9,6 +9,7 @@ import { useTheme } from "@/components/theme-provider";
 import { useLanguage } from "@/components/language-context";
 import { useSettings, type Madhhab, type ChatHistoryMode, type UserMode } from "@/components/settings-context";
 import { Moon, Sun, MessageCircle, BookOpen, Languages, Heart, Settings, Type, Scale, HelpCircle, FileText, History, GraduationCap, User, Wind, Clock, MoreHorizontal } from "lucide-react";
+import { ThemePicker } from "@/components/backgrounds/theme-picker";
 import daleelLogo from "@/assets/daleel-logo-latest.jpg";
 
 type FontSize = "small" | "medium" | "large" | "xl";
@@ -130,7 +131,7 @@ export function Header() {
               </Button>
             </PopoverTrigger>
             <PopoverContent className="w-80" align="end">
-              <div className="space-y-4">
+              <div className="space-y-4 max-h-[82vh] overflow-y-auto pr-0.5">
                 <h4 className="font-medium">{t("settings")}</h4>
                 
                 <div className="flex items-center justify-between gap-2">
@@ -238,6 +239,10 @@ export function Header() {
                     ))}
                   </div>
                 </div>
+
+                <Separator />
+
+                <ThemePicker />
 
                 <Separator />
 

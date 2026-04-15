@@ -1,15 +1,17 @@
-import { useState, useEffect, Suspense, lazy } from "react";
+import { useState, useEffect } from "react";
 import { Switch, Route } from "wouter";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { ThemeProvider } from "@/components/theme-provider";
+import { ThemeProvider, useTheme } from "@/components/theme-provider";
 import { LanguageProvider } from "@/components/language-context";
 import { SettingsProvider } from "@/components/settings-context";
 import { FavoritesProvider } from "@/components/favorites-context";
+import { BgThemeProvider, useBgTheme } from "@/components/background-theme-context";
 import { Header } from "@/components/header";
 import { LoadingScreen } from "@/components/loading-screen";
+import { BackgroundSwitcher } from "@/components/backgrounds/background-switcher";
 import ChatPage from "@/pages/chat";
 import QuranPage from "@/pages/quran";
 import SurahPage from "@/pages/surah";
@@ -40,6 +42,30 @@ function Router() {
   );
 }
 
+// Inner app that can access both ThemeProvider and BgThemeProvider contexts
+function AppInner() {
+  const { bgTheme } = useBgTheme();
+  const { theme }   = useTheme();
+  const hasBgTheme  = bgTheme !== "none" && theme === "dark";
+
+  return (
+    <TooltipProvider>
+      {/* Animated background layer (fixed, z-index: -1, dark mode only) */}
+      <BackgroundSwitcher />
+
+      {/* Main app container — transparent when a bg theme is active so the background shows through */}
+      <div
+        className={`min-h-screen text-foreground transition-colors duration-500 ${!hasBgTheme ? "bg-background" : ""}`}
+      >
+        <Header />
+        <Router />
+      </div>
+
+      <Toaster />
+    </TooltipProvider>
+  );
+}
+
 function App() {
   const [isLoading, setIsLoading] = useState(true);
 
@@ -59,19 +85,15 @@ function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <ThemeProvider defaultTheme="light" storageKey="daleel-ui-theme">
-        <LanguageProvider>
-          <SettingsProvider>
-            <FavoritesProvider>
-              <TooltipProvider>
-                <div className="min-h-screen bg-background text-foreground">
-                  <Header />
-                  <Router />
-                </div>
-                <Toaster />
-              </TooltipProvider>
-            </FavoritesProvider>
-          </SettingsProvider>
-        </LanguageProvider>
+        <BgThemeProvider>
+          <LanguageProvider>
+            <SettingsProvider>
+              <FavoritesProvider>
+                <AppInner />
+              </FavoritesProvider>
+            </SettingsProvider>
+          </LanguageProvider>
+        </BgThemeProvider>
       </ThemeProvider>
     </QueryClientProvider>
   );
