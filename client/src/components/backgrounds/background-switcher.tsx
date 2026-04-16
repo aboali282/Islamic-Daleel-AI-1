@@ -1,5 +1,4 @@
 import { useState, useEffect, useRef } from "react";
-import { useTheme } from "@/components/theme-provider";
 import { useBgTheme, type BgThemeId } from "@/components/background-theme-context";
 import { ArabesqueGold }   from "./arabesque-gold";
 import { NightSkyMosque }  from "./night-sky-mosque";
@@ -20,34 +19,29 @@ function ThemeLayer({ themeId }: { themeId: BgThemeId }) {
 
 export function BackgroundSwitcher() {
   const { bgTheme } = useBgTheme();
-  const { theme }   = useTheme();
 
   // Crossfade state machine
   const [activeTheme, setActiveTheme] = useState<BgThemeId>(bgTheme);
   const [opacity, setOpacity]         = useState(1);
-  const prevRef = useRef<BgThemeId>(bgTheme);
+  const prevRef  = useRef<BgThemeId>(bgTheme);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     if (prevRef.current === bgTheme) return;
     if (timerRef.current) clearTimeout(timerRef.current);
 
-    // Fade out
     setOpacity(0);
     timerRef.current = setTimeout(() => {
       setActiveTheme(bgTheme);
       prevRef.current = bgTheme;
-      // Fade in
       timerRef.current = setTimeout(() => setOpacity(1), 20);
     }, 420);
 
-    return () => {
-      if (timerRef.current) clearTimeout(timerRef.current);
-    };
+    return () => { if (timerRef.current) clearTimeout(timerRef.current); };
   }, [bgTheme]);
 
-  // Only render in dark mode when a theme is selected
-  if (theme !== "dark" || activeTheme === "none") return null;
+  // Hide when no theme is selected
+  if (activeTheme === "none") return null;
 
   return (
     <div
@@ -55,7 +49,7 @@ export function BackgroundSwitcher() {
       style={{
         position: "fixed",
         inset: 0,
-        zIndex: -1,
+        zIndex: 0,           // sits at 0; content wrapper goes to z-index: 1
         pointerEvents: "none",
         overflow: "hidden",
         opacity,

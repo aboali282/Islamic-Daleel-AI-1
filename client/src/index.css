@@ -333,6 +333,40 @@ html.dark {
   background-color: hsl(213, 66%, 11%);
 }
 
+/* When any background theme is active, body must be transparent
+   so the fixed background layer at z-index:0 can show through. */
+body.has-bg-theme {
+  background-color: transparent !important;
+}
+
+/* In dark mode with a theme: borders and inputs blend better with dark backgrounds */
+html.dark body.has-bg-theme {
+  --border: 213 30% 28%;
+  --input: 213 38% 18%;
+}
+
+/* In light mode with a theme: make standalone (non-card) text white so it's
+   readable on the dark background, but keep card/popover text dark. */
+html:not(.dark) body.has-bg-theme {
+  --foreground: 45 25% 92%;
+  --muted-foreground: 210 20% 75%;
+  --card-foreground: 30 10% 15%;
+  --popover-foreground: 30 10% 15%;
+  --secondary-foreground: 30 10% 20%;
+}
+
+/* Force card elements to use card-foreground (dark) so text is readable
+   on white card backgrounds in light mode + active theme */
+html:not(.dark) body.has-bg-theme .bg-card {
+  color: hsl(var(--card-foreground));
+}
+html:not(.dark) body.has-bg-theme .bg-background {
+  color: hsl(var(--foreground));
+}
+html:not(.dark) body.has-bg-theme [class*="bg-popover"] {
+  color: hsl(var(--popover-foreground));
+}
+
 /* ── Arabesque Gold ──────────────────────────────────────────────────────── */
 @keyframes arabesque-rotate {
   from { transform: translate(-50%, -50%) rotate(0deg); }

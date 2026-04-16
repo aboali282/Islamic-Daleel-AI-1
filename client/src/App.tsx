@@ -4,7 +4,7 @@ import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { ThemeProvider, useTheme } from "@/components/theme-provider";
+import { ThemeProvider } from "@/components/theme-provider";
 import { LanguageProvider } from "@/components/language-context";
 import { SettingsProvider } from "@/components/settings-context";
 import { FavoritesProvider } from "@/components/favorites-context";
@@ -45,17 +45,27 @@ function Router() {
 // Inner app that can access both ThemeProvider and BgThemeProvider contexts
 function AppInner() {
   const { bgTheme } = useBgTheme();
-  const { theme }   = useTheme();
-  const hasBgTheme  = bgTheme !== "none" && theme === "dark";
+  const hasBgTheme  = bgTheme !== "none";
+
+  // Make <body> transparent when a theme is active so the fixed bg (z-index:0) shows through
+  useEffect(() => {
+    if (hasBgTheme) {
+      document.body.classList.add("has-bg-theme");
+    } else {
+      document.body.classList.remove("has-bg-theme");
+    }
+    return () => { document.body.classList.remove("has-bg-theme"); };
+  }, [hasBgTheme]);
 
   return (
     <TooltipProvider>
-      {/* Animated background layer (fixed, z-index: -1, dark mode only) */}
+      {/* Animated background layer — fixed, z-index: 0, works in any colour mode */}
       <BackgroundSwitcher />
 
-      {/* Main app container — transparent when a bg theme is active so the background shows through */}
+      {/* Content wrapper at z-index: 1 so it floats above the themed background */}
       <div
         className={`min-h-screen text-foreground transition-colors duration-500 ${!hasBgTheme ? "bg-background" : ""}`}
+        style={hasBgTheme ? { position: "relative", zIndex: 1 } : undefined}
       >
         <Header />
         <Router />
