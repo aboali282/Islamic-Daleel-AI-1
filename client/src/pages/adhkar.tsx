@@ -6,6 +6,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useLanguage } from "@/components/language-context";
 import { Wind, Moon, Sun, BookOpen, Hand, RotateCcw, Sunset, Star, Droplets, Home, Car, Utensils, Smile } from "lucide-react";
+import { prophetGroups, type QuranDua } from "@/data/quran-duas";
 
 interface Dhikr {
   id: number;
@@ -1097,6 +1098,91 @@ function TasbihCounter() {
 }
 
 // ─────────────────────────────────────────
+// Qur'anic Dua Card
+// ─────────────────────────────────────────
+function QuranDuaCard({ dua, language }: { dua: QuranDua; language: string }) {
+  const isRTL = language === "ar";
+  return (
+    <Card className="hover:shadow-md transition-all duration-200" data-testid={`quran-dua-card-${dua.id}`}>
+      <CardHeader className="pb-2 pt-3 px-4">
+        <div className="flex items-start justify-between gap-2 flex-wrap">
+          <p className={`text-sm font-medium ${isRTL ? "text-right" : ""}`}>
+            {isRTL ? dua.title_ar : dua.title_en}
+          </p>
+          <Badge variant="outline" className="text-xs font-normal shrink-0 text-muted-foreground">
+            {isRTL ? dua.source_ar : dua.source_en}
+          </Badge>
+        </div>
+      </CardHeader>
+      <CardContent className="space-y-3 px-4 pb-4">
+        <p
+          className="text-xl leading-loose text-right"
+          style={{ fontFamily: "'Scheherazade New', 'Amiri', serif", lineHeight: "2.2" }}
+          dir="rtl"
+        >
+          {dua.arabic}
+        </p>
+        <div className="bg-primary/5 border border-primary/15 rounded-md px-3 py-2">
+          <p className="text-xs text-muted-foreground" dir={isRTL ? "rtl" : "ltr"}>
+            💡 {isRTL ? dua.meaning_ar : dua.meaning_en}
+          </p>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+// ─────────────────────────────────────────
+// Qur'anic Duas Tab
+// ─────────────────────────────────────────
+function QuranDuasTab({ language }: { language: string }) {
+  const isRTL = language === "ar";
+  const totalDuas = prophetGroups.reduce((sum, g) => sum + g.duas.length, 0);
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center gap-3 pb-1">
+        <BookOpen className="w-5 h-5 text-primary shrink-0" />
+        <div>
+          <h2 className="font-semibold text-base">
+            {isRTL ? "أدعية الأنبياء في القرآن الكريم" : "Supplications of the Prophets in the Qur'an"}
+          </h2>
+          <p className="text-xs text-muted-foreground mt-0.5">
+            {isRTL
+              ? `${totalDuas} دعاءً قرآنياً من ${prophetGroups.length} نبياً — كلها من القرآن الكريم`
+              : `${totalDuas} Qur'anic supplications across ${prophetGroups.length} prophets — all directly from the Qur'an`}
+          </p>
+        </div>
+      </div>
+
+      {prophetGroups.map((group) => (
+        <div key={group.id} className="space-y-3">
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className={`text-xs font-semibold px-2.5 py-1 rounded-full ${group.badge}`}>
+              {isRTL ? group.prophet_ar : group.prophet_en}
+            </span>
+            <Badge variant="secondary" className="text-xs">
+              {group.duas.length} {isRTL ? "دعاء" : "duas"}
+            </Badge>
+          </div>
+          <div className="space-y-3">
+            {group.duas.map((dua) => (
+              <QuranDuaCard key={dua.id} dua={dua} language={language} />
+            ))}
+          </div>
+        </div>
+      ))}
+
+      <p className="text-center text-xs text-muted-foreground pb-4 pt-2">
+        {isRTL
+          ? "جميع هذه الأدعية واردة في القرآن الكريم — المصدر: الموسوعة الشاملة لأدعية الأنبياء"
+          : "All these supplications are from the Qur'an — Source: Comprehensive Encyclopedia of Prophetic Supplications"}
+      </p>
+    </div>
+  );
+}
+
+// ─────────────────────────────────────────
 // Dhikr Card Component
 // ─────────────────────────────────────────
 function DhikrCard({ dhikr, language }: { dhikr: Dhikr; language: string }) {
@@ -1196,6 +1282,14 @@ export default function AdhkarPage() {
                   </TabsTrigger>
                 ))}
                 <TabsTrigger
+                  value="quran-duas"
+                  className="gap-1.5 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground rounded-full px-4"
+                  data-testid="tab-quran-duas"
+                >
+                  <span className="text-emerald-600"><BookOpen className="w-4 h-4" /></span>
+                  <span className="text-sm whitespace-nowrap">{isRTL ? "أدعية القرآن" : "Qur'anic Duas"}</span>
+                </TabsTrigger>
+                <TabsTrigger
                   value="tasbih"
                   className="gap-1.5 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground rounded-full px-4"
                   data-testid="tab-tasbih"
@@ -1234,6 +1328,10 @@ export default function AdhkarPage() {
                 </p>
               </TabsContent>
             ))}
+
+            <TabsContent value="quran-duas" className="mt-0">
+              <QuranDuasTab language={language} />
+            </TabsContent>
 
             <TabsContent value="tasbih" className="mt-0">
               <TasbihCounter />
