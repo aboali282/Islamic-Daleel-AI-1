@@ -8,7 +8,7 @@ import { Separator } from "@/components/ui/separator";
 import { useTheme } from "@/components/theme-provider";
 import { useLanguage } from "@/components/language-context";
 import { useSettings, type Madhhab, type ChatHistoryMode, type UserMode } from "@/components/settings-context";
-import { Moon, Sun, MessageCircle, BookOpen, Languages, Heart, Settings, Type, Scale, HelpCircle, FileText, History, GraduationCap, User, Wind, Clock, MoreHorizontal } from "lucide-react";
+import { Moon, Sun, MessageCircle, BookOpen, Languages, Heart, Settings, Type, Scale, HelpCircle, FileText, History, GraduationCap, User, Wind, Clock, MoreHorizontal, CalendarDays } from "lucide-react";
 import { ThemePicker } from "@/components/backgrounds/theme-picker";
 import daleelLogo from "@/assets/daleel-logo-latest.jpg";
 
@@ -87,7 +87,7 @@ export function Header() {
           <Popover>
             <PopoverTrigger asChild>
               <Button
-                variant={["/favorites", "/faq", "/learning"].includes(location) ? "default" : "ghost"}
+                variant={["/favorites", "/faq", "/learning", "/islamic-days"].includes(location) ? "default" : "ghost"}
                 size="sm"
                 className="gap-1"
                 data-testid="nav-more"
@@ -96,8 +96,14 @@ export function Header() {
                 <span className="hidden sm:inline text-xs">{t("more")}</span>
               </Button>
             </PopoverTrigger>
-            <PopoverContent className="w-48 p-1" align="center">
+            <PopoverContent className="w-52 p-1" align="center">
               <div className="flex flex-col gap-0.5">
+                <Link href="/islamic-days">
+                  <Button variant={location === "/islamic-days" ? "secondary" : "ghost"} size="sm" className="w-full justify-start gap-2" data-testid="nav-islamic-days">
+                    <CalendarDays className="h-4 w-4 text-emerald-600" />
+                    <span>{language === "ar" ? "أهم أيام الإسلام" : "Islamic Days"}</span>
+                  </Button>
+                </Link>
                 <Link href="/favorites">
                   <Button variant={location === "/favorites" ? "secondary" : "ghost"} size="sm" className="w-full justify-start gap-2" data-testid="nav-favorites">
                     <Heart className="h-4 w-4" />{t("favorites")}
