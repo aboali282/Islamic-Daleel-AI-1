@@ -1267,38 +1267,36 @@ export default function AdhkarPage() {
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="flex flex-col flex-1 min-h-0">
         <div className="border-b bg-background px-4">
-          <div className="max-w-3xl mx-auto">
-            <ScrollArea orientation="horizontal">
-              <TabsList className="h-11 bg-transparent gap-1 w-max">
-                {categories.map((cat) => (
-                  <TabsTrigger
-                    key={cat.key}
-                    value={cat.key}
-                    className="gap-1.5 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground rounded-full px-4"
-                    data-testid={`tab-${cat.key}`}
-                  >
-                    <span className={cat.color}>{cat.icon}</span>
-                    <span className="text-sm whitespace-nowrap">{isRTL ? cat.label_ar : cat.label_en}</span>
-                  </TabsTrigger>
-                ))}
+          <div className="max-w-3xl mx-auto overflow-x-auto" style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}>
+            <TabsList className="h-11 bg-transparent gap-1 w-max">
+              {categories.map((cat) => (
                 <TabsTrigger
-                  value="quran-duas"
+                  key={cat.key}
+                  value={cat.key}
                   className="gap-1.5 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground rounded-full px-4"
-                  data-testid="tab-quran-duas"
+                  data-testid={`tab-${cat.key}`}
                 >
-                  <span className="text-emerald-600"><BookOpen className="w-4 h-4" /></span>
-                  <span className="text-sm whitespace-nowrap">{isRTL ? "أدعية القرآن" : "Qur'anic Duas"}</span>
+                  <span className={cat.color}>{cat.icon}</span>
+                  <span className="text-sm whitespace-nowrap">{isRTL ? cat.label_ar : cat.label_en}</span>
                 </TabsTrigger>
-                <TabsTrigger
-                  value="tasbih"
-                  className="gap-1.5 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground rounded-full px-4"
-                  data-testid="tab-tasbih"
-                >
-                  <span className="text-violet-500"><Hand className="w-4 h-4" /></span>
-                  <span className="text-sm whitespace-nowrap">{isRTL ? "التسبيحة" : "Tasbih"}</span>
-                </TabsTrigger>
-              </TabsList>
-            </ScrollArea>
+              ))}
+              <TabsTrigger
+                value="quran-duas"
+                className="gap-1.5 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground rounded-full px-4"
+                data-testid="tab-quran-duas"
+              >
+                <span className="text-emerald-600"><BookOpen className="w-4 h-4" /></span>
+                <span className="text-sm whitespace-nowrap">{isRTL ? "أدعية القرآن" : "Qur'anic Duas"}</span>
+              </TabsTrigger>
+              <TabsTrigger
+                value="tasbih"
+                className="gap-1.5 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground rounded-full px-4"
+                data-testid="tab-tasbih"
+              >
+                <span className="text-violet-500"><Hand className="w-4 h-4" /></span>
+                <span className="text-sm whitespace-nowrap">{isRTL ? "التسبيحة" : "Tasbih"}</span>
+              </TabsTrigger>
+            </TabsList>
           </div>
         </div>
 

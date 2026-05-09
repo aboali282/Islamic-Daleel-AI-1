@@ -66,7 +66,7 @@ function AppInner() {
 
       {/* Content wrapper at z-index: 1 so it floats above the themed background */}
       <div
-        className={`min-h-screen text-foreground transition-colors duration-500 ${!hasBgTheme ? "bg-background" : ""}`}
+        className={`min-h-screen text-foreground transition-colors duration-500 overflow-x-hidden ${!hasBgTheme ? "bg-background" : ""}`}
         style={hasBgTheme ? { position: "relative", zIndex: 1 } : undefined}
       >
         <Header />
