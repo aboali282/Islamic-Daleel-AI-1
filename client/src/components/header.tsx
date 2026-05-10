@@ -8,9 +8,10 @@ import { Separator } from "@/components/ui/separator";
 import { useTheme } from "@/components/theme-provider";
 import { useLanguage } from "@/components/language-context";
 import { useSettings, type Madhhab, type ChatHistoryMode, type UserMode } from "@/components/settings-context";
-import { Moon, Sun, MessageCircle, BookOpen, Languages, Heart, Settings, Type, Scale, HelpCircle, FileText, History, GraduationCap, User, Wind, Clock, MoreHorizontal, CalendarDays } from "lucide-react";
+import { Moon, Sun, MessageCircle, BookOpen, Languages, Heart, Settings, Type, Scale, HelpCircle, FileText, History, GraduationCap, User, Wind, Clock, MoreHorizontal, CalendarDays, Search, Bell, BellOff, CheckSquare } from "lucide-react";
 import { ThemePicker } from "@/components/backgrounds/theme-picker";
 import daleelLogo from "@/assets/daleel-logo-latest.jpg";
+import { useEffect } from "react";
 
 type FontSize = "small" | "medium" | "large" | "xl";
 
@@ -18,17 +19,19 @@ export function Header() {
   const [location] = useLocation();
   const { theme, setTheme } = useTheme();
   const { language, setLanguage, t } = useLanguage();
-  const { newMuslimMode, setNewMuslimMode, fontSize, setFontSize, madhhab, setMadhhab, chatHistoryMode, setChatHistoryMode, userMode, setUserMode } = useSettings();
+  const {
+    newMuslimMode, setNewMuslimMode,
+    fontSize, setFontSize,
+    madhhab, setMadhhab,
+    chatHistoryMode, setChatHistoryMode,
+    userMode, setUserMode,
+    notificationsEnabled, setNotificationsEnabled,
+  } = useSettings();
 
   const fontSizes: FontSize[] = ["small", "medium", "large", "xl"];
 
-  const toggleTheme = () => {
-    setTheme(theme === "dark" ? "light" : "dark");
-  };
-
-  const toggleLanguage = () => {
-    setLanguage(language === "en" ? "ar" : "en");
-  };
+  const toggleTheme = () => setTheme(theme === "dark" ? "light" : "dark");
+  const toggleLanguage = () => setLanguage(language === "en" ? "ar" : "en");
 
   const madhhabOptions: { value: Madhhab; label: string }[] = [
     { value: "none", label: t("noPreference") },
@@ -38,26 +41,55 @@ export function Header() {
     { value: "hanbali", label: t("hanbali") },
   ];
 
+  const handleNotificationsToggle = async (enabled: boolean) => {
+    if (enabled && "Notification" in window) {
+      const permission = await Notification.requestPermission();
+      if (permission !== "granted") return;
+    }
+    setNotificationsEnabled(enabled);
+  };
+
+  useEffect(() => {
+    if (!notificationsEnabled || !("Notification" in window) || Notification.permission !== "granted") return;
+    const isAr = language === "ar";
+    const check = () => {
+      const now = new Date();
+      const h = now.getHours();
+      const m = now.getMinutes();
+      if (h === 6 && m === 0) {
+        new Notification(isAr ? "دليل ● أذكار الصباح 🌅" : "Daleel ● Morning Adhkar 🌅", {
+          body: isAr ? "حان وقت أذكار الصباح" : "Time for your morning adhkar",
+          icon: "/icon-512.png",
+          tag: "morning-adhkar",
+        });
+      }
+      if (h === 18 && m === 0) {
+        new Notification(isAr ? "دليل ● أذكار المساء 🌙" : "Daleel ● Evening Adhkar 🌙", {
+          body: isAr ? "حان وقت أذكار المساء" : "Time for your evening adhkar",
+          icon: "/icon-512.png",
+          tag: "evening-adhkar",
+        });
+      }
+    };
+    const interval = setInterval(check, 60000);
+    return () => clearInterval(interval);
+  }, [notificationsEnabled, language]);
+
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
       <div className="flex h-14 items-center justify-between gap-4 px-4 md:px-6">
         <div className="flex items-center gap-2">
           <Link href="/">
-            <div 
+            <div
               className="flex items-center gap-3 cursor-pointer hover-elevate px-2 py-1 rounded-md"
               data-testid="link-home"
             >
-              <img 
-                src={daleelLogo} 
-                alt="Daleel Logo" 
-                className="h-10 w-auto object-contain"
-              />
+              <img src={daleelLogo} alt="Daleel Logo" className="h-10 w-auto object-contain" />
             </div>
           </Link>
         </div>
 
         <nav className="flex items-center gap-1">
-          {/* Primary nav – always visible */}
           <Link href="/">
             <Button variant={location === "/" ? "default" : "ghost"} size="sm" className="gap-2" data-testid="nav-chat">
               <MessageCircle className="h-4 w-4" />
@@ -82,12 +114,17 @@ export function Header() {
               <span className="hidden sm:inline">{t("prayerTimes")}</span>
             </Button>
           </Link>
+          <Link href="/search">
+            <Button variant={location === "/search" ? "default" : "ghost"} size="sm" className="gap-2" data-testid="nav-search">
+              <Search className="h-4 w-4" />
+              <span className="hidden md:inline">{language === "ar" ? "بحث" : "Search"}</span>
+            </Button>
+          </Link>
 
-          {/* More menu – secondary pages */}
           <Popover>
             <PopoverTrigger asChild>
               <Button
-                variant={["/favorites", "/faq", "/learning", "/islamic-days"].includes(location) ? "default" : "ghost"}
+                variant={["/favorites", "/faq", "/learning", "/islamic-days", "/today"].includes(location) ? "default" : "ghost"}
                 size="sm"
                 className="gap-1"
                 data-testid="nav-more"
@@ -98,6 +135,12 @@ export function Header() {
             </PopoverTrigger>
             <PopoverContent className="w-52 p-1" align="center">
               <div className="flex flex-col gap-0.5">
+                <Link href="/today">
+                  <Button variant={location === "/today" ? "secondary" : "ghost"} size="sm" className="w-full justify-start gap-2" data-testid="nav-today">
+                    <CheckSquare className="h-4 w-4 text-emerald-600" />
+                    <span>{language === "ar" ? "ورد اليوم" : "Today's Adhkar"}</span>
+                  </Button>
+                </Link>
                 <Link href="/islamic-days">
                   <Button variant={location === "/islamic-days" ? "secondary" : "ghost"} size="sm" className="w-full justify-start gap-2" data-testid="nav-islamic-days">
                     <CalendarDays className="h-4 w-4 text-emerald-600" />
@@ -127,30 +170,20 @@ export function Header() {
         <div className="flex items-center gap-1">
           <Popover>
             <PopoverTrigger asChild>
-              <Button
-                variant="ghost"
-                size="icon"
-                aria-label="Settings"
-                data-testid="button-settings"
-              >
+              <Button variant="ghost" size="icon" aria-label="Settings" data-testid="button-settings">
                 <Settings className="h-4 w-4" />
               </Button>
             </PopoverTrigger>
             <PopoverContent className="w-80" align="end">
               <div className="space-y-4 max-h-[82vh] overflow-y-auto pr-0.5">
                 <h4 className="font-medium">{t("settings")}</h4>
-                
+
                 <div className="flex items-center justify-between gap-2">
                   <div className="space-y-0.5">
                     <Label htmlFor="new-muslim-mode">{t("newMuslimMode")}</Label>
                     <p className="text-xs text-muted-foreground">{t("newMuslimModeDesc")}</p>
                   </div>
-                  <Switch
-                    id="new-muslim-mode"
-                    checked={newMuslimMode}
-                    onCheckedChange={setNewMuslimMode}
-                    data-testid="switch-new-muslim-mode"
-                  />
+                  <Switch id="new-muslim-mode" checked={newMuslimMode} onCheckedChange={setNewMuslimMode} data-testid="switch-new-muslim-mode" />
                 </div>
 
                 <Separator />
@@ -162,14 +195,10 @@ export function Header() {
                   </div>
                   <p className="text-xs text-muted-foreground">{t("madhhabDesc")}</p>
                   <Select value={madhhab} onValueChange={(v) => setMadhhab(v as Madhhab)}>
-                    <SelectTrigger data-testid="select-madhhab">
-                      <SelectValue />
-                    </SelectTrigger>
+                    <SelectTrigger data-testid="select-madhhab"><SelectValue /></SelectTrigger>
                     <SelectContent>
                       {madhhabOptions.map((opt) => (
-                        <SelectItem key={opt.value} value={opt.value} data-testid={`madhhab-${opt.value}`}>
-                          {opt.label}
-                        </SelectItem>
+                        <SelectItem key={opt.value} value={opt.value} data-testid={`madhhab-${opt.value}`}>{opt.label}</SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
@@ -184,21 +213,13 @@ export function Header() {
                   </div>
                   <p className="text-xs text-muted-foreground">{t("userModeDesc")}</p>
                   <Select value={userMode} onValueChange={(v) => setUserMode(v as UserMode)}>
-                    <SelectTrigger data-testid="select-user-mode">
-                      <SelectValue />
-                    </SelectTrigger>
+                    <SelectTrigger data-testid="select-user-mode"><SelectValue /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="general" data-testid="user-mode-general">
-                        <div className="flex items-center gap-2">
-                          <User className="w-3 h-3" />
-                          {t("generalMode")}
-                        </div>
+                        <div className="flex items-center gap-2"><User className="w-3 h-3" />{t("generalMode")}</div>
                       </SelectItem>
                       <SelectItem value="student" data-testid="user-mode-student">
-                        <div className="flex items-center gap-2">
-                          <GraduationCap className="w-3 h-3" />
-                          {t("studentMode")}
-                        </div>
+                        <div className="flex items-center gap-2"><GraduationCap className="w-3 h-3" />{t("studentMode")}</div>
                       </SelectItem>
                     </SelectContent>
                   </Select>
@@ -213,9 +234,7 @@ export function Header() {
                   </div>
                   <p className="text-xs text-muted-foreground">{t("chatHistoryDesc")}</p>
                   <Select value={chatHistoryMode} onValueChange={(v) => setChatHistoryMode(v as ChatHistoryMode)}>
-                    <SelectTrigger data-testid="select-chat-history">
-                      <SelectValue />
-                    </SelectTrigger>
+                    <SelectTrigger data-testid="select-chat-history"><SelectValue /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="save" data-testid="chat-history-save">{t("saveLocally")}</SelectItem>
                       <SelectItem value="dont-save" data-testid="chat-history-dont-save">{t("dontSave")}</SelectItem>
@@ -248,6 +267,28 @@ export function Header() {
 
                 <Separator />
 
+                <div className="flex items-center justify-between gap-2">
+                  <div className="space-y-0.5">
+                    <div className="flex items-center gap-2">
+                      {notificationsEnabled ? <Bell className="w-4 h-4" /> : <BellOff className="w-4 h-4" />}
+                      <Label htmlFor="notifications-mode">
+                        {language === "ar" ? "تذكيرات الأذكار" : "Adhkar Reminders"}
+                      </Label>
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      {language === "ar" ? "تنبيه بالصباح (6ص) والمساء (6م)" : "Morning 6am & evening 6pm alerts"}
+                    </p>
+                  </div>
+                  <Switch
+                    id="notifications-mode"
+                    checked={notificationsEnabled}
+                    onCheckedChange={handleNotificationsToggle}
+                    data-testid="switch-notifications"
+                  />
+                </div>
+
+                <Separator />
+
                 <ThemePicker />
 
                 <Separator />
@@ -261,26 +302,12 @@ export function Header() {
               </div>
             </PopoverContent>
           </Popover>
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={toggleLanguage}
-            aria-label="Toggle language"
-            data-testid="button-language-toggle"
-          >
+          <Button variant="ghost" size="icon" onClick={toggleLanguage} aria-label="Toggle language" data-testid="button-language-toggle">
             <Languages className="h-4 w-4" />
-            <span className="sr-only">Toggle language</span>
           </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={toggleTheme}
-            aria-label="Toggle theme"
-            data-testid="button-theme-toggle"
-          >
+          <Button variant="ghost" size="icon" onClick={toggleTheme} aria-label="Toggle theme" data-testid="button-theme-toggle">
             <Sun className="h-4 w-4 rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0" />
             <Moon className="absolute h-4 w-4 rotate-90 scale-0 transition-all dark:rotate-0 dark:scale-100" />
-            <span className="sr-only">Toggle theme</span>
           </Button>
         </div>
       </div>

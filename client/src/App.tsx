@@ -23,6 +23,8 @@ import LearningTrackPage from "@/pages/learning-track";
 import AdhkarPage from "@/pages/adhkar";
 import PrayerTimesPage from "@/pages/prayer-times";
 import IslamicDaysPage from "@/pages/islamic-days";
+import SearchPage from "@/pages/search";
+import TodayAdhkarPage from "@/pages/today-adhkar";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -39,6 +41,8 @@ function Router() {
       <Route path="/adhkar" component={AdhkarPage} />
       <Route path="/prayer-times" component={PrayerTimesPage} />
       <Route path="/islamic-days" component={IslamicDaysPage} />
+      <Route path="/search" component={SearchPage} />
+      <Route path="/today" component={TodayAdhkarPage} />
       <Route component={NotFound} />
     </Switch>
   );

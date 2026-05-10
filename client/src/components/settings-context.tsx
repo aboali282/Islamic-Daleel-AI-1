@@ -32,6 +32,8 @@ type SettingsContextType = {
   setLastMushafPage: (page: number) => void;
   mushafZoom: number;
   setMushafZoom: (zoom: number) => void;
+  notificationsEnabled: boolean;
+  setNotificationsEnabled: (enabled: boolean) => void;
 };
 
 const SettingsContext = createContext<SettingsContextType | undefined>(undefined);
@@ -86,6 +88,10 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
   const [mushafZoom, setMushafZoomState] = useState<number>(() => {
     const saved = localStorage.getItem("daleel-mushaf-zoom");
     return saved ? parseFloat(saved) : 1;
+  });
+
+  const [notificationsEnabled, setNotificationsEnabledState] = useState<boolean>(() => {
+    return localStorage.getItem("daleel-notifications") === "true";
   });
 
   const setNewMuslimMode = (enabled: boolean) => {
@@ -153,6 +159,11 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
     setMushafZoomState(zoom);
   };
 
+  const setNotificationsEnabled = (enabled: boolean) => {
+    localStorage.setItem("daleel-notifications", enabled.toString());
+    setNotificationsEnabledState(enabled);
+  };
+
   useEffect(() => {
     const root = document.documentElement;
     root.classList.remove("font-small", "font-medium", "font-large", "font-xl");
@@ -185,6 +196,8 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
         setLastMushafPage,
         mushafZoom,
         setMushafZoom,
+        notificationsEnabled,
+        setNotificationsEnabled,
       }}
     >
       {children}

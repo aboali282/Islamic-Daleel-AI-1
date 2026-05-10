@@ -2,7 +2,7 @@ import { createContext, useContext, useState, useEffect, useCallback, type React
 
 export interface FavoriteItem {
   id: string;
-  type: "quran" | "hadith" | "chat";
+  type: "quran" | "hadith" | "chat" | "adhkar";
   reference: string;
   textArabic?: string;
   textEnglish?: string;

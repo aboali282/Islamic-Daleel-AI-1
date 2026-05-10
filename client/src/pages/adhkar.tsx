@@ -5,8 +5,10 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useLanguage } from "@/components/language-context";
-import { Wind, Moon, Sun, BookOpen, Hand, RotateCcw, Sunset, Star, Droplets, Home, Car, Utensils, Smile } from "lucide-react";
+import { Wind, Moon, Sun, BookOpen, Hand, RotateCcw, Sunset, Star, Droplets, Home, Car, Utensils, Smile, Share2, Heart, Flame } from "lucide-react";
 import { prophetGroups, type QuranDua } from "@/data/quran-duas";
+import { useFavorites } from "@/components/favorites-context";
+import { useSettings } from "@/components/settings-context";
 
 interface Dhikr {
   id: number;
@@ -30,7 +32,7 @@ interface Category {
   adhkar: Dhikr[];
 }
 
-const categories: Category[] = [
+export const categories: Category[] = [
   // ─────────────────────────────────────────
   // أذكار الصباح
   // ─────────────────────────────────────────
@@ -1102,6 +1104,31 @@ function TasbihCounter() {
 // ─────────────────────────────────────────
 function QuranDuaCard({ dua, language }: { dua: QuranDua; language: string }) {
   const isRTL = language === "ar";
+  const { addFavorite, removeFavorite, isFavorite, getFavoriteId } = useFavorites();
+  const { fontSize } = useSettings();
+  const arabicSize = { small: "text-lg", medium: "text-xl", large: "text-2xl", xl: "text-3xl" }[fontSize] ?? "text-xl";
+  const favRef = `qurandua-${dua.id}`;
+  const favorited = isFavorite("adhkar", favRef);
+
+  const handleFavorite = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (favorited) {
+      const id = getFavoriteId("adhkar", favRef);
+      if (id) removeFavorite(id);
+    } else {
+      addFavorite({ type: "adhkar", reference: favRef, textArabic: dua.arabic, textEnglish: dua.meaning_en });
+    }
+  };
+
+  const handleShare = async (e: React.MouseEvent) => {
+    e.stopPropagation();
+    const text = `${dua.arabic}\n\n${isRTL ? dua.meaning_ar : dua.meaning_en}\n\n— ${isRTL ? dua.source_ar : dua.source_en}`;
+    try {
+      if (navigator.share) await navigator.share({ text });
+      else await navigator.clipboard.writeText(text);
+    } catch {}
+  };
+
   return (
     <Card className="hover:shadow-md transition-all duration-200" data-testid={`quran-dua-card-${dua.id}`}>
       <CardHeader className="pb-2 pt-3 px-4">
@@ -1109,14 +1136,30 @@ function QuranDuaCard({ dua, language }: { dua: QuranDua; language: string }) {
           <p className={`text-sm font-medium ${isRTL ? "text-right" : ""}`}>
             {isRTL ? dua.title_ar : dua.title_en}
           </p>
-          <Badge variant="outline" className="text-xs font-normal shrink-0 text-muted-foreground">
-            {isRTL ? dua.source_ar : dua.source_en}
-          </Badge>
+          <div className="flex items-center gap-1 shrink-0">
+            <button
+              onClick={handleFavorite}
+              className="p-1.5 rounded-full hover:bg-muted transition-colors"
+              data-testid={`qurandua-favorite-${dua.id}`}
+            >
+              <Heart className={`w-3.5 h-3.5 ${favorited ? "fill-rose-500 text-rose-500" : "text-muted-foreground"}`} />
+            </button>
+            <button
+              onClick={handleShare}
+              className="p-1.5 rounded-full hover:bg-muted transition-colors"
+              data-testid={`qurandua-share-${dua.id}`}
+            >
+              <Share2 className="w-3.5 h-3.5 text-muted-foreground" />
+            </button>
+            <Badge variant="outline" className="text-xs font-normal text-muted-foreground">
+              {isRTL ? dua.source_ar : dua.source_en}
+            </Badge>
+          </div>
         </div>
       </CardHeader>
       <CardContent className="space-y-3 px-4 pb-4">
         <p
-          className="text-xl leading-loose text-right"
+          className={`${arabicSize} leading-loose text-right`}
           style={{ fontFamily: "'Scheherazade New', 'Amiri', serif", lineHeight: "2.2" }}
           dir="rtl"
         >
@@ -1183,16 +1226,87 @@ function QuranDuasTab({ language }: { language: string }) {
 }
 
 // ─────────────────────────────────────────
+// Streak Hook
+// ─────────────────────────────────────────
+function computeStreak(): number {
+  try {
+    const today = new Date().toISOString().slice(0, 10);
+    const dates: string[] = JSON.parse(localStorage.getItem("daleel-streak-dates") || "[]");
+    if (!dates.length) return 0;
+    const sorted = [...dates].sort().reverse();
+    let count = 0;
+    let expected = today;
+    for (const d of sorted) {
+      if (d === expected) {
+        count++;
+        const dt = new Date(d);
+        dt.setDate(dt.getDate() - 1);
+        expected = dt.toISOString().slice(0, 10);
+      } else break;
+    }
+    return count;
+  } catch { return 0; }
+}
+
+function useAdhkarStreak() {
+  const today = new Date().toISOString().slice(0, 10);
+  const [streak, setStreak] = useState(computeStreak);
+
+  const recordActivity = useCallback(() => {
+    try {
+      const stored: string[] = JSON.parse(localStorage.getItem("daleel-streak-dates") || "[]");
+      if (!stored.includes(today)) {
+        const updated = [...stored, today].sort().slice(-365);
+        localStorage.setItem("daleel-streak-dates", JSON.stringify(updated));
+        setStreak(computeStreak());
+      }
+    } catch {}
+  }, [today]);
+
+  return { streak, recordActivity };
+}
+
+// ─────────────────────────────────────────
 // Dhikr Card Component
 // ─────────────────────────────────────────
-function DhikrCard({ dhikr, language }: { dhikr: Dhikr; language: string }) {
+function DhikrCard({ dhikr, language, onToggle }: { dhikr: Dhikr; language: string; onToggle?: (delta: number) => void }) {
   const [checked, setChecked] = useState(false);
   const isRTL = language === "ar";
+  const { addFavorite, removeFavorite, isFavorite, getFavoriteId } = useFavorites();
+  const { fontSize } = useSettings();
+  const arabicSize = { small: "text-lg", medium: "text-xl", large: "text-2xl", xl: "text-3xl" }[fontSize] ?? "text-xl";
+  const favRef = `adhkar-${dhikr.id}`;
+  const favorited = isFavorite("adhkar", favRef);
+
+  const toggle = () => {
+    const next = !checked;
+    setChecked(next);
+    onToggle?.(next ? 1 : -1);
+  };
+
+  const handleFavorite = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (favorited) {
+      const id = getFavoriteId("adhkar", favRef);
+      if (id) removeFavorite(id);
+    } else {
+      addFavorite({ type: "adhkar", reference: favRef, textArabic: dhikr.arabic, textEnglish: dhikr.translation_en });
+    }
+  };
+
+  const handleShare = async (e: React.MouseEvent) => {
+    e.stopPropagation();
+    const text = `${dhikr.arabic}\n\n${isRTL ? dhikr.translation_ar : dhikr.translation_en}\n\n— ${isRTL ? dhikr.source_ar : dhikr.source_en}`;
+    try {
+      if (navigator.share) await navigator.share({ text });
+      else await navigator.clipboard.writeText(text);
+    } catch {}
+  };
 
   return (
     <Card
       className={`transition-all duration-300 cursor-pointer ${checked ? "opacity-50 bg-muted/20" : "hover:shadow-md"}`}
-      onClick={() => setChecked((v) => !v)}
+      onClick={toggle}
       data-testid={`dhikr-card-${dhikr.id}`}
     >
       <CardHeader className="pb-2 pt-3 px-4">
@@ -1203,22 +1317,38 @@ function DhikrCard({ dhikr, language }: { dhikr: Dhikr; language: string }) {
             </Badge>
             <span className="text-xs text-muted-foreground">{isRTL ? dhikr.source_ar : dhikr.source_en}</span>
           </div>
-          <div
-            className={`w-5 h-5 rounded-full border-2 flex-shrink-0 mt-0.5 transition-colors ${
-              checked ? "bg-emerald-500 border-emerald-500" : "border-muted-foreground/40"
-            }`}
-          >
-            {checked && (
-              <svg viewBox="0 0 20 20" fill="white" className="w-full h-full p-0.5">
-                <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-              </svg>
-            )}
+          <div className="flex items-center gap-0.5" onClick={(e) => e.stopPropagation()}>
+            <button
+              onClick={handleFavorite}
+              className="p-1.5 rounded-full hover:bg-muted transition-colors"
+              data-testid={`dhikr-favorite-${dhikr.id}`}
+            >
+              <Heart className={`w-3.5 h-3.5 ${favorited ? "fill-rose-500 text-rose-500" : "text-muted-foreground"}`} />
+            </button>
+            <button
+              onClick={handleShare}
+              className="p-1.5 rounded-full hover:bg-muted transition-colors"
+              data-testid={`dhikr-share-${dhikr.id}`}
+            >
+              <Share2 className="w-3.5 h-3.5 text-muted-foreground" />
+            </button>
+            <div
+              className={`w-5 h-5 rounded-full border-2 flex-shrink-0 ml-1 transition-colors ${
+                checked ? "bg-emerald-500 border-emerald-500" : "border-muted-foreground/40"
+              }`}
+            >
+              {checked && (
+                <svg viewBox="0 0 20 20" fill="white" className="w-full h-full p-0.5">
+                  <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                </svg>
+              )}
+            </div>
           </div>
         </div>
       </CardHeader>
       <CardContent className="space-y-3 px-4 pb-4">
         <p
-          className="text-xl leading-loose text-right"
+          className={`${arabicSize} leading-loose text-right`}
           style={{ fontFamily: "'Scheherazade New', 'Amiri', serif", lineHeight: "2.2" }}
           dir="rtl"
         >
@@ -1244,6 +1374,13 @@ export default function AdhkarPage() {
   const { language } = useLanguage();
   const isRTL = language === "ar";
   const [activeTab, setActiveTab] = useState("morning");
+  const [checkedCount, setCheckedCount] = useState(0);
+  const { streak, recordActivity } = useAdhkarStreak();
+
+  const handleDhikrToggle = useCallback((delta: number) => {
+    setCheckedCount((prev) => Math.max(0, prev + delta));
+    if (delta > 0) recordActivity();
+  }, [recordActivity]);
 
   const activeCategory = categories.find((c) => c.key === activeTab);
 
@@ -1251,11 +1388,26 @@ export default function AdhkarPage() {
     <div className="flex flex-col h-[calc(100vh-3.5rem)]">
       <div className="border-b bg-background px-4 py-4">
         <div className="max-w-3xl mx-auto">
-          <div className="flex items-center gap-3 mb-1">
-            <Wind className="w-6 h-6 text-primary" />
-            <h1 className="text-xl font-semibold">
-              {isRTL ? "الأذكار والتسبيح" : "Adhkar & Tasbih"}
-            </h1>
+          <div className="flex items-center justify-between gap-3 mb-1">
+            <div className="flex items-center gap-3">
+              <Wind className="w-6 h-6 text-primary" />
+              <h1 className="text-xl font-semibold">
+                {isRTL ? "الأذكار والتسبيح" : "Adhkar & Tasbih"}
+              </h1>
+            </div>
+            <div className="flex items-center gap-3">
+              {streak > 0 && (
+                <div className="flex items-center gap-1">
+                  <Flame className="w-4 h-4 text-orange-500" />
+                  <span className="text-sm font-medium text-orange-500">{streak}</span>
+                </div>
+              )}
+              {checkedCount > 0 && (
+                <span className="text-xs text-emerald-600 dark:text-emerald-400 font-medium">
+                  {checkedCount} ✓
+                </span>
+              )}
+            </div>
           </div>
           <p className="text-sm text-muted-foreground">
             {isRTL
@@ -1316,7 +1468,7 @@ export default function AdhkarPage() {
                 </div>
                 <div className="space-y-3">
                   {cat.adhkar.map((dhikr) => (
-                    <DhikrCard key={dhikr.id} dhikr={dhikr} language={language} />
+                    <DhikrCard key={dhikr.id} dhikr={dhikr} language={language} onToggle={handleDhikrToggle} />
                   ))}
                 </div>
                 <p className="text-center text-xs text-muted-foreground pb-4 pt-2">
