@@ -25,7 +25,9 @@ import PrayerTimesPage from "@/pages/prayer-times";
 import IslamicDaysPage from "@/pages/islamic-days";
 import SearchPage from "@/pages/search";
 import TodayAdhkarPage from "@/pages/today-adhkar";
+import QiblaPage from "@/pages/qibla";
 import NotFound from "@/pages/not-found";
+import { OfflineBanner } from "@/components/offline-banner";
 
 function Router() {
   return (
@@ -43,6 +45,7 @@ function Router() {
       <Route path="/islamic-days" component={IslamicDaysPage} />
       <Route path="/search" component={SearchPage} />
       <Route path="/today" component={TodayAdhkarPage} />
+      <Route path="/qibla" component={QiblaPage} />
       <Route component={NotFound} />
     </Switch>
   );
@@ -74,6 +77,7 @@ function AppInner() {
         style={hasBgTheme ? { position: "relative", zIndex: 1 } : undefined}
       >
         <Header />
+        <OfflineBanner />
         <Router />
       </div>
 

@@ -1,11 +1,11 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useLanguage } from "@/components/language-context";
-import { Wind, Moon, Sun, BookOpen, Hand, RotateCcw, Sunset, Star, Droplets, Home, Car, Utensils, Smile, Share2, Heart, Flame } from "lucide-react";
+import { Wind, Moon, Sun, BookOpen, Hand, RotateCcw, Sunset, Star, Droplets, Home, Car, Utensils, Smile, Share2, Heart, Flame, Volume2, VolumeX, CalendarCheck } from "lucide-react";
 import { prophetGroups, type QuranDua } from "@/data/quran-duas";
 import { useFavorites } from "@/components/favorites-context";
 import { useSettings } from "@/components/settings-context";
@@ -1303,6 +1303,34 @@ function DhikrCard({ dhikr, language, onToggle }: { dhikr: Dhikr; language: stri
     } catch {}
   };
 
+  const [isSpeaking, setIsSpeaking] = useState(false);
+
+  const handleSpeak = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (!("speechSynthesis" in window)) return;
+    if (isSpeaking) {
+      window.speechSynthesis.cancel();
+      setIsSpeaking(false);
+      return;
+    }
+    const utt = new SpeechSynthesisUtterance(dhikr.arabic);
+    utt.lang = "ar-SA";
+    utt.rate = 0.75;
+    utt.onend = () => setIsSpeaking(false);
+    utt.onerror = () => setIsSpeaking(false);
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(utt);
+    setIsSpeaking(true);
+  };
+
+  const srcText = isRTL ? dhikr.source_ar : dhikr.source_en;
+  const gradeColor =
+    srcText.toLowerCase().includes("sahih") || dhikr.source_ar.includes("صحيح")
+      ? "text-emerald-600 dark:text-emerald-400"
+      : srcText.toLowerCase().includes("hasan") || dhikr.source_ar.includes("حسن")
+      ? "text-amber-600 dark:text-amber-400"
+      : "text-muted-foreground";
+
   return (
     <Card
       className={`transition-all duration-300 cursor-pointer ${checked ? "opacity-50 bg-muted/20" : "hover:shadow-md"}`}
@@ -1315,7 +1343,7 @@ function DhikrCard({ dhikr, language, onToggle }: { dhikr: Dhikr; language: stri
             <Badge variant={checked ? "secondary" : "outline"} className="text-xs font-normal shrink-0">
               {isRTL ? `${dhikr.count}×` : `×${dhikr.count}`}
             </Badge>
-            <span className="text-xs text-muted-foreground">{isRTL ? dhikr.source_ar : dhikr.source_en}</span>
+            <span className={`text-xs ${gradeColor}`}>{srcText}</span>
           </div>
           <div className="flex items-center gap-0.5" onClick={(e) => e.stopPropagation()}>
             <button
@@ -1324,6 +1352,16 @@ function DhikrCard({ dhikr, language, onToggle }: { dhikr: Dhikr; language: stri
               data-testid={`dhikr-favorite-${dhikr.id}`}
             >
               <Heart className={`w-3.5 h-3.5 ${favorited ? "fill-rose-500 text-rose-500" : "text-muted-foreground"}`} />
+            </button>
+            <button
+              onClick={handleSpeak}
+              className="p-1.5 rounded-full hover:bg-muted transition-colors"
+              data-testid={`dhikr-speak-${dhikr.id}`}
+              title={isRTL ? "استمع للذكر" : "Listen to dhikr"}
+            >
+              {isSpeaking
+                ? <VolumeX className="w-3.5 h-3.5 text-primary" />
+                : <Volume2 className="w-3.5 h-3.5 text-muted-foreground" />}
             </button>
             <button
               onClick={handleShare}
@@ -1382,6 +1420,15 @@ export default function AdhkarPage() {
     if (delta > 0) recordActivity();
   }, [recordActivity]);
 
+  const streakDates = useMemo(() => {
+    try { return JSON.parse(localStorage.getItem("daleel-streak-dates") || "[]") as string[]; }
+    catch { return [] as string[]; }
+  }, []);
+  const daysThisMonth = useMemo(() => {
+    const m = new Date().toISOString().slice(0, 7);
+    return streakDates.filter(d => d.startsWith(m)).length;
+  }, [streakDates]);
+
   const activeCategory = categories.find((c) => c.key === activeTab);
 
   return (
@@ -1414,6 +1461,33 @@ export default function AdhkarPage() {
               ? "أذكار صحيحة مأثورة عن النبي ﷺ من حصن المسلم وكتب السنة الصحيحة"
               : "Authentic adhkar from the Prophet ﷺ — sourced from Hisnul Muslim and verified Sunnah collections"}
           </p>
+          {(streak > 0 || daysThisMonth > 0 || checkedCount > 0) && (
+            <div className="flex items-center gap-2 mt-2 flex-wrap">
+              {streak > 0 && (
+                <div className="flex items-center gap-1 bg-orange-50 dark:bg-orange-950/40 rounded-full px-2.5 py-0.5 border border-orange-200 dark:border-orange-800">
+                  <Flame className="w-3 h-3 text-orange-500" />
+                  <span className="text-xs text-orange-600 dark:text-orange-400">
+                    {streak} {isRTL ? "يوم متواصل" : "day streak"}
+                  </span>
+                </div>
+              )}
+              {daysThisMonth > 0 && (
+                <div className="flex items-center gap-1 bg-emerald-50 dark:bg-emerald-950/40 rounded-full px-2.5 py-0.5 border border-emerald-200 dark:border-emerald-800">
+                  <CalendarCheck className="w-3 h-3 text-emerald-600" />
+                  <span className="text-xs text-emerald-700 dark:text-emerald-400">
+                    {daysThisMonth} {isRTL ? "يوم هذا الشهر" : "days this month"}
+                  </span>
+                </div>
+              )}
+              {checkedCount > 0 && (
+                <div className="flex items-center gap-1 bg-primary/10 rounded-full px-2.5 py-0.5">
+                  <span className="text-xs text-primary font-medium">
+                    {checkedCount} {isRTL ? "ذكر اليوم ✓" : "done today ✓"}
+                  </span>
+                </div>
+              )}
+            </div>
+          )}
         </div>
       </div>
 

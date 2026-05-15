@@ -8,7 +8,7 @@ import { Separator } from "@/components/ui/separator";
 import { useTheme } from "@/components/theme-provider";
 import { useLanguage } from "@/components/language-context";
 import { useSettings, type Madhhab, type ChatHistoryMode, type UserMode } from "@/components/settings-context";
-import { Moon, Sun, MessageCircle, BookOpen, Languages, Heart, Settings, Type, Scale, HelpCircle, FileText, History, GraduationCap, User, Wind, Clock, MoreHorizontal, CalendarDays, Search, Bell, BellOff, CheckSquare } from "lucide-react";
+import { Moon, Sun, MessageCircle, BookOpen, Languages, Heart, Settings, Type, Scale, HelpCircle, FileText, History, GraduationCap, User, Wind, Clock, MoreHorizontal, CalendarDays, Search, Bell, BellOff, CheckSquare, Compass } from "lucide-react";
 import { ThemePicker } from "@/components/backgrounds/theme-picker";
 import daleelLogo from "@/assets/daleel-logo-latest.jpg";
 import { useEffect } from "react";
@@ -139,6 +139,12 @@ export function Header() {
                   <Button variant={location === "/today" ? "secondary" : "ghost"} size="sm" className="w-full justify-start gap-2" data-testid="nav-today">
                     <CheckSquare className="h-4 w-4 text-emerald-600" />
                     <span>{language === "ar" ? "ورد اليوم" : "Today's Adhkar"}</span>
+                  </Button>
+                </Link>
+                <Link href="/qibla">
+                  <Button variant={location === "/qibla" ? "secondary" : "ghost"} size="sm" className="w-full justify-start gap-2" data-testid="nav-qibla">
+                    <Compass className="h-4 w-4 text-primary" />
+                    <span>{language === "ar" ? "اتجاه القبلة" : "Qibla Direction"}</span>
                   </Button>
                 </Link>
                 <Link href="/islamic-days">

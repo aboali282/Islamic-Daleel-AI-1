@@ -11,6 +11,8 @@ import { useSettings } from "@/components/settings-context";
 import { Send, User, Sparkles, BookOpen, Quote, Loader2, ExternalLink, CheckCircle, AlertTriangle, HelpCircle, Shield, History, Scale, GraduationCap, BookMarked, Map, Star } from "lucide-react";
 import { useFavorites } from "@/components/favorites-context";
 import type { ChatMessage, Source, AnswerQuality } from "@shared/schema";
+import { toHijri } from "@/lib/hijri";
+import { getTodaysHadith } from "@/data/hadith-of-day";
 
 interface EvidenceMap {
   quran: string[];
@@ -297,6 +299,9 @@ export default function ChatPage() {
     }
   };
 
+  const hijri = useMemo(() => toHijri(), []);
+  const todayHadith = useMemo(() => getTodaysHadith(), []);
+
   const handleExampleClick = (question: string) => {
     setInput(question);
     textareaRef.current?.focus();
@@ -308,13 +313,45 @@ export default function ChatPage() {
         <div className="max-w-3xl mx-auto space-y-6">
           {messages.length === 0 ? (
             <div className="flex flex-col items-center justify-center min-h-[60vh] text-center px-4">
-              <div className="w-20 h-20 rounded-full bg-primary/10 flex items-center justify-center mb-6">
+              <div className="w-20 h-20 rounded-full bg-primary/10 flex items-center justify-center mb-4">
                 <Sparkles className="w-10 h-10 text-primary" />
               </div>
+              <p className="text-xs text-muted-foreground/70 mb-2">
+                {isRTL ? hijri.formatted.ar : hijri.formatted.en}
+              </p>
               <h1 className="text-2xl font-semibold mb-2">{t("welcome")}</h1>
-              <p className="text-muted-foreground mb-8 max-w-md">
+              <p className="text-muted-foreground mb-5 max-w-md">
                 {t("welcomeDesc")}
               </p>
+
+              {/* Hadith of the Day */}
+              <div className="w-full max-w-md mb-6">
+                <div className="rounded-xl border bg-card/60 backdrop-blur-sm p-4 text-right space-y-2 shadow-sm">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs text-muted-foreground truncate max-w-[55%]">
+                      {isRTL ? todayHadith.narrator_ar : todayHadith.narrator_en}
+                    </span>
+                    <span className="text-xs font-semibold text-primary/80 shrink-0">
+                      {isRTL ? "حديث اليوم ✦" : "Hadith of the Day ✦"}
+                    </span>
+                  </div>
+                  <p
+                    className="text-base leading-loose"
+                    style={{ fontFamily: "'Scheherazade New', serif", lineHeight: 2 }}
+                    dir="rtl"
+                  >
+                    {todayHadith.arabic}
+                  </p>
+                  {!isRTL && (
+                    <p className="text-xs text-muted-foreground text-left italic">
+                      {todayHadith.translation_en}
+                    </p>
+                  )}
+                  <p className="text-xs text-muted-foreground/60 text-left">
+                    {isRTL ? todayHadith.source_ar : todayHadith.source_en}
+                  </p>
+                </div>
+              </div>
               
               <div className="w-full max-w-md">
                 <p className="text-sm text-muted-foreground mb-3">{t("exampleQuestions")}</p>

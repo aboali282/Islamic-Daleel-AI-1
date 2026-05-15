@@ -8,22 +8,24 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useLanguage } from "@/components/language-context";
 import { useFavorites, type FavoriteItem } from "@/components/favorites-context";
-import { Star, Trash2, Edit, BookOpen, MessageSquare, Save, Quote } from "lucide-react";
+import { Star, Trash2, Edit, BookOpen, MessageSquare, Save, Quote, Wind, Share2, Copy, Check } from "lucide-react";
 import { Link } from "wouter";
 
 export default function FavoritesPage() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const { favorites, removeFavorite, updateNote } = useFavorites();
   const [editingNote, setEditingNote] = useState<{ id: string; note: string } | null>(null);
   const [activeTab, setActiveTab] = useState("all");
+  const [copied, setCopied] = useState(false);
 
-  const filteredFavorites = activeTab === "all" 
-    ? favorites 
+  const filteredFavorites = activeTab === "all"
+    ? favorites
     : favorites.filter(f => f.type === activeTab);
 
   const quranCount = favorites.filter(f => f.type === "quran").length;
   const hadithCount = favorites.filter(f => f.type === "hadith").length;
   const chatCount = favorites.filter(f => f.type === "chat").length;
+  const adhkarCount = favorites.filter(f => f.type === "adhkar").length;
 
   const handleSaveNote = () => {
     if (editingNote) {
@@ -32,11 +34,34 @@ export default function FavoritesPage() {
     }
   };
 
+  const handleExport = async () => {
+    const text = filteredFavorites
+      .map(f => {
+        const lines: string[] = [];
+        if (f.textArabic) lines.push(f.textArabic);
+        if (f.textEnglish) lines.push(f.textEnglish);
+        if (f.reference) lines.push(`— ${f.reference}`);
+        if (f.note) lines.push(`📝 ${f.note}`);
+        return lines.join("\n");
+      })
+      .join("\n\n─────────────\n\n");
+    try {
+      if (navigator.share) {
+        await navigator.share({ text, title: "Daleel Favorites" });
+      } else {
+        await navigator.clipboard.writeText(text);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2000);
+      }
+    } catch {}
+  };
+
   const getTypeIcon = (type: string) => {
     switch (type) {
       case "quran": return <BookOpen className="w-4 h-4 text-primary" />;
       case "hadith": return <Quote className="w-4 h-4 text-amber-600" />;
       case "chat": return <MessageSquare className="w-4 h-4 text-blue-600" />;
+      case "adhkar": return <Wind className="w-4 h-4 text-emerald-600" />;
       default: return <Star className="w-4 h-4" />;
     }
   };
@@ -46,6 +71,7 @@ export default function FavoritesPage() {
       case "quran": return t("quran");
       case "hadith": return t("hadith");
       case "chat": return t("chatAnswer");
+      case "adhkar": return language === "ar" ? "أذكار" : "Adhkar";
       default: return type;
     }
   };
@@ -58,21 +84,32 @@ export default function FavoritesPage() {
             <Star className="w-6 h-6 text-yellow-500 fill-yellow-500" />
             <h1 className="text-xl font-semibold">{t("favorites")}</h1>
             <Badge variant="secondary">{favorites.length}</Badge>
+            <div className="ml-auto">
+              {filteredFavorites.length > 0 && (
+                <Button variant="outline" size="sm" onClick={handleExport} className="gap-1.5" data-testid="button-export-favorites">
+                  {copied ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
+                  <span className="text-xs">{copied ? (language === "ar" ? "تم النسخ" : "Copied!") : (language === "ar" ? "تصدير" : "Export")}</span>
+                </Button>
+              )}
+            </div>
           </div>
           
           <Tabs value={activeTab} onValueChange={setActiveTab}>
-            <TabsList className="grid w-full grid-cols-4">
-              <TabsTrigger value="all" data-testid="tab-all">
+            <TabsList className="grid w-full grid-cols-5">
+              <TabsTrigger value="all" data-testid="tab-all" className="text-xs">
                 {t("all")} ({favorites.length})
               </TabsTrigger>
-              <TabsTrigger value="quran" data-testid="tab-quran">
+              <TabsTrigger value="quran" data-testid="tab-quran" className="text-xs">
                 {t("quran")} ({quranCount})
               </TabsTrigger>
-              <TabsTrigger value="hadith" data-testid="tab-hadith">
+              <TabsTrigger value="hadith" data-testid="tab-hadith" className="text-xs">
                 {t("hadith")} ({hadithCount})
               </TabsTrigger>
-              <TabsTrigger value="chat" data-testid="tab-chat">
+              <TabsTrigger value="chat" data-testid="tab-chat" className="text-xs">
                 {t("chat")} ({chatCount})
+              </TabsTrigger>
+              <TabsTrigger value="adhkar" data-testid="tab-adhkar" className="text-xs">
+                {language === "ar" ? "أذكار" : "Adhkar"} ({adhkarCount})
               </TabsTrigger>
             </TabsList>
           </Tabs>

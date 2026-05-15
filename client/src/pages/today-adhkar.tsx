@@ -1,5 +1,6 @@
 import { useState, useCallback } from "react";
 import { categories } from "@/pages/adhkar";
+import { toHijri } from "@/lib/hijri";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
 import { useLanguage } from "@/components/language-context";
@@ -50,6 +51,7 @@ export default function TodayAdhkarPage() {
     });
   }, []);
 
+  const hijri = toHijri();
   const dateStr = new Date().toLocaleDateString(isRTL ? "ar-SA" : "en-US", {
     weekday: "long",
     year: "numeric",
@@ -125,6 +127,9 @@ export default function TodayAdhkarPage() {
                 {isRTL ? "ورد اليوم" : "Today's Adhkar"}
               </h1>
               <p className="text-sm text-muted-foreground">{dateStr}</p>
+              <p className="text-xs text-muted-foreground/60">
+                {isRTL ? hijri.formatted.ar : hijri.formatted.en}
+              </p>
             </div>
             <Badge
               variant={completed === total ? "default" : "secondary"}
