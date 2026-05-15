@@ -1,0 +1,381 @@
+import { useState, useEffect, useRef, useCallback } from "react";
+import { Button } from "@/components/ui/button";
+import { Slider } from "@/components/ui/slider";
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { Badge } from "@/components/ui/badge";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { useLanguage } from "@/components/language-context";
+import {
+  Play, Pause, Square, Volume2, VolumeX, Mic2,
+  Loader2, ChevronDown, ChevronUp, Users,
+} from "lucide-react";
+import { RECITERS, getAudioUrl, type Reciter } from "@/data/reciters";
+
+const STORAGE_KEY = "daleel-selected-reciter";
+
+function formatTime(sec: number): string {
+  if (!isFinite(sec) || isNaN(sec)) return "0:00";
+  const m = Math.floor(sec / 60);
+  const s = Math.floor(sec % 60);
+  return `${m}:${s.toString().padStart(2, "0")}`;
+}
+
+async function resolveAudioUrl(reciter: Reciter, surahNumber: number): Promise<string> {
+  if (reciter.source === "islamic_network") {
+    return getAudioUrl(reciter, surahNumber);
+  }
+  const resp = await fetch(
+    `https://api.quran.com/api/v4/chapter_recitations/${reciter.identifier}/${surahNumber}`
+  );
+  if (!resp.ok) throw new Error("fetch failed");
+  const json = await resp.json();
+  return json?.audio_file?.audio_url ?? "";
+}
+
+interface Props {
+  surahNumber: number;
+  surahNameAr: string;
+  surahNameEn: string;
+}
+
+export function QuranAudioPlayer({ surahNumber, surahNameAr, surahNameEn }: Props) {
+  const { language } = useLanguage();
+  const isRTL = language === "ar";
+
+  const [selectedId, setSelectedId] = useState<string>(() => {
+    return localStorage.getItem(STORAGE_KEY) ?? "afasy";
+  });
+  const [playing, setPlaying] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [currentTime, setCurrentTime] = useState(0);
+  const [duration, setDuration] = useState(0);
+  const [volume, setVolume] = useState(1);
+  const [muted, setMuted] = useState(false);
+  const [speed, setSpeed] = useState(1);
+  const [expanded, setExpanded] = useState(false);
+  const [sheetOpen, setSheetOpen] = useState(false);
+
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const resolvedUrl = useRef<string>("");
+
+  const selectedReciter = RECITERS.find(r => r.id === selectedId) ?? RECITERS[0];
+
+  const destroyAudio = useCallback(() => {
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current.src = "";
+      audioRef.current = null;
+    }
+    setPlaying(false);
+    setCurrentTime(0);
+    setDuration(0);
+    resolvedUrl.current = "";
+  }, []);
+
+  useEffect(() => {
+    destroyAudio();
+    setError(null);
+  }, [surahNumber, selectedId, destroyAudio]);
+
+  const initAudio = useCallback(async () => {
+    if (audioRef.current) {
+      if (playing) { audioRef.current.pause(); setPlaying(false); }
+      else { audioRef.current.play(); setPlaying(true); }
+      return;
+    }
+
+    setLoading(true);
+    setError(null);
+    try {
+      const url = await resolveAudioUrl(selectedReciter, surahNumber);
+      if (!url) throw new Error("no url");
+      resolvedUrl.current = url;
+
+      const audio = new Audio(url);
+      audio.volume = muted ? 0 : volume;
+      audio.playbackRate = speed;
+      audioRef.current = audio;
+
+      audio.addEventListener("loadedmetadata", () => setDuration(audio.duration));
+      audio.addEventListener("timeupdate", () => setCurrentTime(audio.currentTime));
+      audio.addEventListener("ended", () => { setPlaying(false); setCurrentTime(0); });
+      audio.addEventListener("error", () => {
+        setError(isRTL ? "تعذّر تشغيل الملف" : "Could not load audio");
+        setLoading(false);
+        setPlaying(false);
+        audioRef.current = null;
+      });
+      audio.addEventListener("canplay", () => setLoading(false));
+
+      await audio.play();
+      setPlaying(true);
+    } catch {
+      setError(isRTL ? "تعذّر تشغيل الملف" : "Could not load audio");
+      setLoading(false);
+    }
+  }, [selectedReciter, surahNumber, playing, volume, muted, speed, isRTL]);
+
+  const handleStop = () => { destroyAudio(); setError(null); };
+
+  const handleSeek = (val: number[]) => {
+    const t = val[0];
+    setCurrentTime(t);
+    if (audioRef.current) audioRef.current.currentTime = t;
+  };
+
+  const handleVolume = (val: number[]) => {
+    const v = val[0];
+    setVolume(v);
+    setMuted(v === 0);
+    if (audioRef.current) audioRef.current.volume = v;
+  };
+
+  const handleMute = () => {
+    const next = !muted;
+    setMuted(next);
+    if (audioRef.current) audioRef.current.volume = next ? 0 : volume;
+  };
+
+  const handleSpeed = () => {
+    const speeds = [0.75, 1, 1.25, 1.5];
+    const next = speeds[(speeds.indexOf(speed) + 1) % speeds.length];
+    setSpeed(next);
+    if (audioRef.current) audioRef.current.playbackRate = next;
+  };
+
+  const handleSelectReciter = (id: string) => {
+    setSelectedId(id);
+    localStorage.setItem(STORAGE_KEY, id);
+    setSheetOpen(false);
+  };
+
+  const livingReciters = RECITERS.filter(r => r.isAlive);
+  const deceasedReciters = RECITERS.filter(r => !r.isAlive);
+
+  return (
+    <div
+      className={`fixed bottom-0 left-0 right-0 z-40 border-t bg-background/95 backdrop-blur-md shadow-2xl transition-all duration-300 ${
+        expanded ? "pb-2" : ""
+      }`}
+      data-testid="quran-audio-player"
+    >
+      {/* Main compact bar */}
+      <div className="max-w-3xl mx-auto px-3 py-2">
+        <div className="flex items-center gap-2">
+          {/* Play/Pause */}
+          <Button
+            variant="default"
+            size="icon"
+            className="w-9 h-9 rounded-full shrink-0"
+            onClick={initAudio}
+            disabled={loading}
+            data-testid="button-play-audio"
+          >
+            {loading
+              ? <Loader2 className="w-4 h-4 animate-spin" />
+              : playing
+              ? <Pause className="w-4 h-4" />
+              : <Play className="w-4 h-4" />}
+          </Button>
+
+          {/* Reciter selector */}
+          <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
+            <SheetTrigger asChild>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="flex-1 min-w-0 justify-start gap-1.5 h-8"
+                data-testid="button-select-reciter"
+              >
+                <Mic2 className="w-3.5 h-3.5 text-primary shrink-0" />
+                <div className="flex-1 min-w-0 text-left">
+                  <p className="text-xs font-medium truncate leading-tight" dir="rtl">
+                    {selectedReciter.nameAr}
+                  </p>
+                  <p className="text-[10px] text-muted-foreground leading-tight">
+                    {selectedReciter.countryFlag} {isRTL ? (selectedReciter.isAlive ? "حي" : "رحمه الله") : selectedReciter.styleEn}
+                  </p>
+                </div>
+                <ChevronDown className="w-3 h-3 text-muted-foreground shrink-0" />
+              </Button>
+            </SheetTrigger>
+            <SheetContent side="bottom" className="max-h-[80vh] p-0">
+              <SheetHeader className="px-4 pt-4 pb-2 border-b">
+                <SheetTitle className="flex items-center gap-2 text-base">
+                  <Users className="w-4 h-4 text-primary" />
+                  {isRTL ? "اختر الشيخ" : "Select Reciter"}
+                  <Badge variant="secondary" className="text-xs">{RECITERS.length} {isRTL ? "شيخاً" : "reciters"}</Badge>
+                </SheetTitle>
+              </SheetHeader>
+              <ScrollArea className="h-[calc(80vh-70px)]">
+                <div className="p-3 space-y-4">
+                  {/* Living reciters */}
+                  <div>
+                    <p className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider px-2 mb-2 flex items-center gap-1">
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block" />
+                      {isRTL ? "مشايخ أحياء" : "Living Reciters"} ({livingReciters.length})
+                    </p>
+                    <div className="space-y-1">
+                      {livingReciters.map(r => (
+                        <button
+                          key={r.id}
+                          onClick={() => handleSelectReciter(r.id)}
+                          className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left transition-colors ${
+                            selectedId === r.id
+                              ? "bg-primary/10 border border-primary/20"
+                              : "hover:bg-muted"
+                          }`}
+                          data-testid={`reciter-${r.id}`}
+                        >
+                          <span className="text-xl shrink-0">{r.countryFlag}</span>
+                          <div className="flex-1 min-w-0">
+                            <p className="text-sm font-medium truncate" dir="rtl">
+                              {r.nameAr}
+                            </p>
+                            <p className="text-xs text-muted-foreground truncate">
+                              {isRTL ? r.country : r.nameEn}
+                            </p>
+                          </div>
+                          <Badge variant="outline" className="text-xs shrink-0">
+                            {isRTL ? r.style : r.styleEn}
+                          </Badge>
+                          {selectedId === r.id && (
+                            <span className="w-2 h-2 rounded-full bg-primary shrink-0" />
+                          )}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Deceased reciters */}
+                  <div>
+                    <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider px-2 mb-2 flex items-center gap-1">
+                      <span className="w-1.5 h-1.5 rounded-full bg-muted-foreground inline-block" />
+                      {isRTL ? "مشايخ رحلوا — رحمهم الله" : "Deceased Reciters — May Allah have mercy on them"} ({deceasedReciters.length})
+                    </p>
+                    <div className="space-y-1">
+                      {deceasedReciters.map(r => (
+                        <button
+                          key={r.id}
+                          onClick={() => handleSelectReciter(r.id)}
+                          className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left transition-colors ${
+                            selectedId === r.id
+                              ? "bg-primary/10 border border-primary/20"
+                              : "hover:bg-muted"
+                          }`}
+                          data-testid={`reciter-${r.id}`}
+                        >
+                          <span className="text-xl shrink-0">{r.countryFlag}</span>
+                          <div className="flex-1 min-w-0">
+                            <p className="text-sm font-medium truncate" dir="rtl">
+                              {r.nameAr}
+                            </p>
+                            <p className="text-xs text-muted-foreground truncate">
+                              {isRTL ? r.country : r.nameEn}
+                            </p>
+                          </div>
+                          <Badge variant="secondary" className="text-xs shrink-0">
+                            {isRTL ? r.style : r.styleEn}
+                          </Badge>
+                          {selectedId === r.id && (
+                            <span className="w-2 h-2 rounded-full bg-primary shrink-0" />
+                          )}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </ScrollArea>
+            </SheetContent>
+          </Sheet>
+
+          {/* Right controls */}
+          <div className="flex items-center gap-1 shrink-0">
+            {/* Stop */}
+            {(playing || currentTime > 0) && (
+              <Button
+                variant="ghost"
+                size="icon"
+                className="w-7 h-7"
+                onClick={handleStop}
+                data-testid="button-stop-audio"
+              >
+                <Square className="w-3.5 h-3.5" />
+              </Button>
+            )}
+
+            {/* Speed */}
+            <button
+              onClick={handleSpeed}
+              className="text-xs text-muted-foreground hover:text-foreground px-1.5 py-1 rounded font-mono hover:bg-muted transition-colors"
+              data-testid="button-speed"
+            >
+              {speed}×
+            </button>
+
+            {/* Expand */}
+            <Button
+              variant="ghost"
+              size="icon"
+              className="w-7 h-7"
+              onClick={() => setExpanded(e => !e)}
+            >
+              {expanded
+                ? <ChevronDown className="w-3.5 h-3.5" />
+                : <ChevronUp className="w-3.5 h-3.5" />}
+            </Button>
+          </div>
+        </div>
+
+        {/* Progress bar (always visible) */}
+        {duration > 0 && (
+          <div className="flex items-center gap-2 mt-1.5">
+            <span className="text-xs text-muted-foreground w-8 text-right tabular-nums">
+              {formatTime(currentTime)}
+            </span>
+            <Slider
+              value={[currentTime]}
+              max={duration}
+              step={1}
+              onValueChange={handleSeek}
+              className="flex-1 h-1"
+              data-testid="slider-progress"
+            />
+            <span className="text-xs text-muted-foreground w-8 tabular-nums">
+              {formatTime(duration)}
+            </span>
+          </div>
+        )}
+
+        {/* Error */}
+        {error && (
+          <p className="text-xs text-destructive mt-1 text-center">{error}</p>
+        )}
+
+        {/* Expanded controls */}
+        {expanded && (
+          <div className="flex items-center gap-2 mt-2 pt-2 border-t">
+            <button onClick={handleMute} className="shrink-0">
+              {muted || volume === 0
+                ? <VolumeX className="w-4 h-4 text-muted-foreground" />
+                : <Volume2 className="w-4 h-4 text-muted-foreground" />}
+            </button>
+            <Slider
+              value={[muted ? 0 : volume]}
+              max={1}
+              step={0.05}
+              onValueChange={handleVolume}
+              className="w-24 h-1"
+              data-testid="slider-volume"
+            />
+            <div className="flex-1" />
+            <p className="text-xs text-muted-foreground">
+              {isRTL ? surahNameAr : surahNameEn}
+            </p>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

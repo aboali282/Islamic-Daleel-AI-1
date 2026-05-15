@@ -6,8 +6,9 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useLanguage } from "@/components/language-context";
 import { useFavorites } from "@/components/favorites-context";
-import { ChevronLeft, ChevronRight, Star, BookOpen } from "lucide-react";
+import { ChevronLeft, ChevronRight, BookOpen } from "lucide-react";
 import type { Surah, Verse } from "@shared/schema";
+import { QuranAudioPlayer } from "@/components/quran-audio-player";
 
 export default function SurahPage() {
   const { t, isRTL } = useLanguage();
@@ -25,6 +26,11 @@ export default function SurahPage() {
 
   return (
     <div className="flex flex-col h-[calc(100vh-3.5rem)]">
+      <QuranAudioPlayer
+        surahNumber={surahNumber}
+        surahNameAr={surah?.name ?? ""}
+        surahNameEn={surah?.englishName ?? `Surah ${surahNumber}`}
+      />
       <div className="sticky top-0 z-10 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 p-3">
         <div className="max-w-3xl mx-auto flex items-center gap-3">
           <Link href="/quran">
@@ -57,7 +63,7 @@ export default function SurahPage() {
       </div>
 
       <ScrollArea className="flex-1">
-        <div className="max-w-3xl mx-auto px-4 py-6">
+        <div className="max-w-3xl mx-auto px-4 py-6 pb-32">
           {isLoading ? (
             <div className="space-y-4">
               {Array.from({ length: 3 }).map((_, i) => (
