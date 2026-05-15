@@ -13,6 +13,38 @@ import { RECITERS, getAudioUrl, type Reciter } from "@/data/reciters";
 
 const STORAGE_KEY = "daleel-selected-reciter";
 
+function ReciterRow({
+  r, selected, isRTL, onSelect, badgeVariant,
+}: {
+  r: Reciter;
+  selected: boolean;
+  isRTL: boolean;
+  onSelect: (id: string) => void;
+  badgeVariant: "outline" | "secondary";
+}) {
+  return (
+    <button
+      onClick={() => onSelect(r.id)}
+      className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left transition-colors ${
+        selected ? "bg-primary/10 border border-primary/20" : "hover:bg-muted"
+      }`}
+      data-testid={`reciter-${r.id}`}
+    >
+      <span className="text-xl shrink-0">{r.countryFlag}</span>
+      <div className="flex-1 min-w-0">
+        <p className="text-sm font-medium truncate" dir="rtl">{r.nameAr}</p>
+        <p className="text-xs text-muted-foreground truncate">
+          {isRTL ? r.country : r.nameEn}
+        </p>
+      </div>
+      <Badge variant={badgeVariant} className="text-xs shrink-0">
+        {isRTL ? r.style : r.styleEn}
+      </Badge>
+      {selected && <span className="w-2 h-2 rounded-full bg-primary shrink-0" />}
+    </button>
+  );
+}
+
 function formatTime(sec: number): string {
   if (!isFinite(sec) || isNaN(sec)) return "0:00";
   const m = Math.floor(sec / 60);
@@ -150,8 +182,17 @@ export function QuranAudioPlayer({ surahNumber, surahNameAr, surahNameEn }: Prop
     setSheetOpen(false);
   };
 
-  const livingReciters = RECITERS.filter(r => r.isAlive);
-  const deceasedReciters = RECITERS.filter(r => !r.isAlive);
+  const livingReciters = RECITERS.filter(r => r.isAlive && !r.isQiraat);
+  const deceasedReciters = RECITERS.filter(r => !r.isAlive && !r.isQiraat);
+  const qiraatReciters = RECITERS.filter(r => r.isQiraat);
+
+  // Group القراءات by imam
+  const qiraatByImam = qiraatReciters.reduce<Record<string, typeof qiraatReciters>>((acc, r) => {
+    const imam = r.qiraatImam ?? "أخرى";
+    if (!acc[imam]) acc[imam] = [];
+    acc[imam].push(r);
+    return acc;
+  }, {});
 
   return (
     <div
@@ -200,16 +241,17 @@ export function QuranAudioPlayer({ surahNumber, surahNameAr, surahNameEn }: Prop
                 <ChevronDown className="w-3 h-3 text-muted-foreground shrink-0" />
               </Button>
             </SheetTrigger>
-            <SheetContent side="bottom" className="max-h-[80vh] p-0">
+            <SheetContent side="bottom" className="max-h-[85vh] p-0">
               <SheetHeader className="px-4 pt-4 pb-2 border-b">
                 <SheetTitle className="flex items-center gap-2 text-base">
                   <Users className="w-4 h-4 text-primary" />
-                  {isRTL ? "اختر الشيخ" : "Select Reciter"}
-                  <Badge variant="secondary" className="text-xs">{RECITERS.length} {isRTL ? "شيخاً" : "reciters"}</Badge>
+                  {isRTL ? "اختر الشيخ أو الرواية" : "Select Reciter or Riwayah"}
+                  <Badge variant="secondary" className="text-xs">{RECITERS.length}</Badge>
                 </SheetTitle>
               </SheetHeader>
-              <ScrollArea className="h-[calc(80vh-70px)]">
-                <div className="p-3 space-y-4">
+              <ScrollArea className="h-[calc(85vh-70px)]">
+                <div className="p-3 space-y-5">
+
                   {/* Living reciters */}
                   <div>
                     <p className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider px-2 mb-2 flex items-center gap-1">
@@ -218,32 +260,7 @@ export function QuranAudioPlayer({ surahNumber, surahNameAr, surahNameEn }: Prop
                     </p>
                     <div className="space-y-1">
                       {livingReciters.map(r => (
-                        <button
-                          key={r.id}
-                          onClick={() => handleSelectReciter(r.id)}
-                          className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left transition-colors ${
-                            selectedId === r.id
-                              ? "bg-primary/10 border border-primary/20"
-                              : "hover:bg-muted"
-                          }`}
-                          data-testid={`reciter-${r.id}`}
-                        >
-                          <span className="text-xl shrink-0">{r.countryFlag}</span>
-                          <div className="flex-1 min-w-0">
-                            <p className="text-sm font-medium truncate" dir="rtl">
-                              {r.nameAr}
-                            </p>
-                            <p className="text-xs text-muted-foreground truncate">
-                              {isRTL ? r.country : r.nameEn}
-                            </p>
-                          </div>
-                          <Badge variant="outline" className="text-xs shrink-0">
-                            {isRTL ? r.style : r.styleEn}
-                          </Badge>
-                          {selectedId === r.id && (
-                            <span className="w-2 h-2 rounded-full bg-primary shrink-0" />
-                          )}
-                        </button>
+                        <ReciterRow key={r.id} r={r} selected={selectedId === r.id} isRTL={isRTL} onSelect={handleSelectReciter} badgeVariant="outline" />
                       ))}
                     </div>
                   </div>
@@ -252,39 +269,64 @@ export function QuranAudioPlayer({ surahNumber, surahNameAr, surahNameEn }: Prop
                   <div>
                     <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider px-2 mb-2 flex items-center gap-1">
                       <span className="w-1.5 h-1.5 rounded-full bg-muted-foreground inline-block" />
-                      {isRTL ? "مشايخ رحلوا — رحمهم الله" : "Deceased Reciters — May Allah have mercy on them"} ({deceasedReciters.length})
+                      {isRTL ? "مشايخ رحلوا — رحمهم الله" : "Deceased Reciters"} ({deceasedReciters.length})
                     </p>
                     <div className="space-y-1">
                       {deceasedReciters.map(r => (
-                        <button
-                          key={r.id}
-                          onClick={() => handleSelectReciter(r.id)}
-                          className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left transition-colors ${
-                            selectedId === r.id
-                              ? "bg-primary/10 border border-primary/20"
-                              : "hover:bg-muted"
-                          }`}
-                          data-testid={`reciter-${r.id}`}
-                        >
-                          <span className="text-xl shrink-0">{r.countryFlag}</span>
-                          <div className="flex-1 min-w-0">
-                            <p className="text-sm font-medium truncate" dir="rtl">
-                              {r.nameAr}
-                            </p>
-                            <p className="text-xs text-muted-foreground truncate">
-                              {isRTL ? r.country : r.nameEn}
-                            </p>
-                          </div>
-                          <Badge variant="secondary" className="text-xs shrink-0">
-                            {isRTL ? r.style : r.styleEn}
-                          </Badge>
-                          {selectedId === r.id && (
-                            <span className="w-2 h-2 rounded-full bg-primary shrink-0" />
-                          )}
-                        </button>
+                        <ReciterRow key={r.id} r={r} selected={selectedId === r.id} isRTL={isRTL} onSelect={handleSelectReciter} badgeVariant="secondary" />
                       ))}
                     </div>
                   </div>
+
+                  {/* القراءات العشر */}
+                  <div>
+                    <p className="text-xs font-semibold text-amber-600 dark:text-amber-400 uppercase tracking-wider px-2 mb-1 flex items-center gap-1">
+                      <span className="w-1.5 h-1.5 rounded-full bg-amber-500 inline-block" />
+                      {isRTL ? "القراءات العشر" : "Ten Qira'at"} ({qiraatReciters.length})
+                    </p>
+                    <p className="text-[10px] text-muted-foreground px-2 mb-3">
+                      {isRTL
+                        ? "القراءات المتواترة الثابتة عن الأئمة العشرة — مجمّعة حسب الإمام"
+                        : "Mutawatir recitation traditions of the Ten Imams"}
+                    </p>
+                    <div className="space-y-3">
+                      {Object.entries(qiraatByImam).map(([imam, reciters]) => (
+                        <div key={imam}>
+                          <p className="text-[10px] font-bold text-amber-700 dark:text-amber-300 px-2 mb-1 flex items-center gap-1" dir="rtl">
+                            📚 {imam}
+                          </p>
+                          <div className="space-y-1 pl-2">
+                            {reciters.map(r => (
+                              <button
+                                key={r.id}
+                                onClick={() => handleSelectReciter(r.id)}
+                                className={`w-full flex items-center gap-3 px-3 py-2 rounded-xl text-left transition-colors ${
+                                  selectedId === r.id
+                                    ? "bg-amber-500/10 border border-amber-500/30"
+                                    : "hover:bg-muted"
+                                }`}
+                                data-testid={`reciter-${r.id}`}
+                              >
+                                <span className="text-base shrink-0">📖</span>
+                                <div className="flex-1 min-w-0">
+                                  <p className="text-xs font-medium truncate" dir="rtl">
+                                    {r.riwaya ?? r.nameAr}
+                                  </p>
+                                  <p className="text-[10px] text-muted-foreground truncate">
+                                    {r.riwayaEn}
+                                  </p>
+                                </div>
+                                {selectedId === r.id && (
+                                  <span className="w-2 h-2 rounded-full bg-amber-500 shrink-0" />
+                                )}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
                 </div>
               </ScrollArea>
             </SheetContent>
