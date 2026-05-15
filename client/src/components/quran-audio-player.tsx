@@ -232,10 +232,10 @@ export function QuranAudioPlayer({ surahNumber, surahNameAr, surahNameEn }: Prop
                 <Mic2 className="w-3.5 h-3.5 text-primary shrink-0" />
                 <div className="flex-1 min-w-0 text-left">
                   <p className="text-xs font-medium truncate leading-tight" dir="rtl">
-                    {selectedReciter.nameAr}
+                    {selectedReciter.riwaya ?? selectedReciter.nameAr}
                   </p>
-                  <p className="text-[10px] text-muted-foreground leading-tight">
-                    {selectedReciter.countryFlag} {isRTL ? (selectedReciter.isAlive ? "حي" : "رحمه الله") : selectedReciter.styleEn}
+                  <p className="text-[10px] text-muted-foreground leading-tight truncate">
+                    {isRTL ? selectedReciter.style : selectedReciter.styleEn}
                   </p>
                 </div>
                 <ChevronDown className="w-3 h-3 text-muted-foreground shrink-0" />
