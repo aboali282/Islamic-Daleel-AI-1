@@ -8,7 +8,7 @@ import { Separator } from "@/components/ui/separator";
 import { useTheme } from "@/components/theme-provider";
 import { useLanguage } from "@/components/language-context";
 import { useSettings, type Madhhab, type ChatHistoryMode, type UserMode } from "@/components/settings-context";
-import { Moon, Sun, MessageCircle, BookOpen, Languages, Heart, Settings, Type, Scale, HelpCircle, FileText, History, GraduationCap, User, Wind, Clock, MoreHorizontal, CalendarDays, Search, Bell, BellOff, CheckSquare, Compass, Circle, BookMarked } from "lucide-react";
+import { Moon, Sun, MessageCircle, BookOpen, Languages, Heart, Settings, Type, Scale, HelpCircle, FileText, History, GraduationCap, User, Wind, Clock, MoreHorizontal, CalendarDays, Search, Bell, BellOff, CheckSquare, Compass, Circle, BookMarked, BarChart2 } from "lucide-react";
 import { ThemePicker } from "@/components/backgrounds/theme-picker";
 import daleelLogo from "@/assets/daleel-logo-latest.jpg";
 import { useEffect } from "react";
@@ -178,6 +178,12 @@ export function Header() {
                 <Link href="/learning">
                   <Button variant={location === "/learning" ? "secondary" : "ghost"} size="sm" className="w-full justify-start gap-2" data-testid="nav-learning">
                     <GraduationCap className="h-4 w-4" />{t("learningTrack")}
+                  </Button>
+                </Link>
+                <Link href="/stats">
+                  <Button variant={location === "/stats" ? "secondary" : "ghost"} size="sm" className="w-full justify-start gap-2" data-testid="nav-stats">
+                    <BarChart2 className="h-4 w-4 text-primary" />
+                    <span>{language === "ar" ? "إحصائياتي" : "My Stats"}</span>
                   </Button>
                 </Link>
               </div>

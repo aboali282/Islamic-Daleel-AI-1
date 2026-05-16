@@ -28,6 +28,7 @@ import TodayAdhkarPage from "@/pages/today-adhkar";
 import QiblaPage from "@/pages/qibla";
 import TasbihPage from "@/pages/tasbih";
 import KhatmPage from "@/pages/khatm";
+import StatsPage from "@/pages/stats";
 import NotFound from "@/pages/not-found";
 import { OfflineBanner } from "@/components/offline-banner";
 
@@ -50,6 +51,7 @@ function Router() {
       <Route path="/qibla" component={QiblaPage} />
       <Route path="/tasbih" component={TasbihPage} />
       <Route path="/khatm" component={KhatmPage} />
+      <Route path="/stats" component={StatsPage} />
       <Route component={NotFound} />
     </Switch>
   );

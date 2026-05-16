@@ -6,7 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useLanguage } from "@/components/language-context";
 import {
   MapPin, Navigation, Clock, RefreshCw, ChevronLeft, ChevronRight,
-  Sunrise, Sunset, Sun, Moon, Star, AlertCircle, Loader2
+  Sunrise, Sunset, Sun, Moon, Star, AlertCircle, Loader2, Bell, BellOff
 } from "lucide-react";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -256,12 +256,57 @@ export default function PrayerTimesPage() {
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
   const [tick, setTick] = useState(0);
   const [activeTab, setActiveTab] = useState<"times" | "qibla">("times");
+  const [notifEnabled, setNotifEnabled] = useState(() => localStorage.getItem("daleel-notif") === "true");
+  const notifiedRef = useRef<Set<string>>(new Set());
 
   // Live countdown ticker
   useEffect(() => {
     const id = setInterval(() => setTick(t => t + 1), 60000);
     return () => clearInterval(id);
   }, []);
+
+  // Prayer notification scheduler
+  useEffect(() => {
+    if (!notifEnabled || !timings) return;
+    const now = new Date();
+    const nowMin = now.getHours() * 60 + now.getMinutes();
+    const todayKey = now.toISOString().slice(0, 10);
+
+    PRAYERS.filter(p => p.key !== "Sunrise").forEach(p => {
+      const [h, m] = timings[p.key as keyof PrayerTimes].split(":").map(Number);
+      const pMin = h * 60 + m;
+      const diff = pMin - nowMin;
+      const notifKey = `${todayKey}-${p.key}`;
+      if (diff >= 0 && diff <= 2 && !notifiedRef.current.has(notifKey)) {
+        notifiedRef.current.add(notifKey);
+        if (Notification.permission === "granted") {
+          new Notification(isRTL ? `🕌 حان وقت ${p.ar}` : `🕌 ${p.en} Prayer Time`, {
+            body: isRTL
+              ? `وقت ${p.ar}: ${timings[p.key as keyof PrayerTimes]}`
+              : `${p.en} prayer time: ${timings[p.key as keyof PrayerTimes]}`,
+            icon: "/favicon.ico",
+            tag: notifKey,
+          });
+        }
+      }
+    });
+  }, [tick, timings, notifEnabled, isRTL]);
+
+  const toggleNotifications = async () => {
+    if (notifEnabled) {
+      setNotifEnabled(false);
+      localStorage.setItem("daleel-notif", "false");
+      return;
+    }
+    if (!("Notification" in window)) return;
+    const perm = Notification.permission === "granted"
+      ? "granted"
+      : await Notification.requestPermission();
+    if (perm === "granted") {
+      setNotifEnabled(true);
+      localStorage.setItem("daleel-notif", "true");
+    }
+  };
 
   // Reverse geocode (city name)
   const reverseGeocode = useCallback(async (lat: number, lng: number) => {
@@ -387,13 +432,25 @@ export default function PrayerTimesPage() {
                 )}
               </div>
             </div>
-            <Button
-              variant="ghost" size="icon" onClick={getLocation}
-              disabled={locLoading} data-testid="button-refresh-location"
-              title={isRTL ? "تحديث الموقع" : "Refresh location"}
-            >
-              {locLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}
-            </Button>
+            <div className="flex items-center gap-1">
+              <Button
+                variant="ghost" size="icon"
+                onClick={toggleNotifications}
+                data-testid="button-prayer-notif"
+                title={notifEnabled ? (isRTL ? "إيقاف تنبيهات الصلاة" : "Disable prayer alerts") : (isRTL ? "تفعيل تنبيهات الصلاة" : "Enable prayer alerts")}
+              >
+                {notifEnabled
+                  ? <Bell className="w-4 h-4 text-primary fill-primary/20" />
+                  : <BellOff className="w-4 h-4 text-muted-foreground" />}
+              </Button>
+              <Button
+                variant="ghost" size="icon" onClick={getLocation}
+                disabled={locLoading} data-testid="button-refresh-location"
+                title={isRTL ? "تحديث الموقع" : "Refresh location"}
+              >
+                {locLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}
+              </Button>
+            </div>
           </div>
         </div>
       </div>

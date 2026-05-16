@@ -535,5 +535,72 @@ You are answering for a general user. Provide clear, practical answers:
     }
   });
 
+  /* ─── Recitation checker ─────────────────────────────────────────────────── */
+  app.post("/api/quran/check-recitation", async (req, res) => {
+    try {
+      const { audio, mimeType, verseText } = req.body as {
+        audio: string;
+        mimeType: string;
+        verseText: string;
+        surahAyah: string;
+      };
+      if (!audio || !verseText) {
+        return res.status(400).json({ error: "audio and verseText required" });
+      }
+
+      const buffer = Buffer.from(audio, "base64");
+      const ext = mimeType?.includes("ogg") ? "ogg" : "webm";
+      const file = new File([buffer], `recitation.${ext}`, { type: mimeType || "audio/webm" });
+
+      const transcription = await openai.audio.transcriptions.create({
+        file,
+        model: "whisper-1",
+        language: "ar",
+        response_format: "text",
+      });
+
+      const transcript = (transcription as unknown as string).trim();
+
+      function normalizeArabic(s: string) {
+        return s
+          .replace(/[\u064B-\u065F\u0670]/g, "")
+          .replace(/[أإآ]/g, "ا")
+          .replace(/ة/g, "ه")
+          .replace(/ى/g, "ي")
+          .replace(/\s+/g, " ")
+          .trim();
+      }
+
+      function similarity(a: string, b: string): number {
+        const na = normalizeArabic(a);
+        const nb = normalizeArabic(b);
+        const wordsA = na.split(" ");
+        const wordsB = nb.split(" ");
+        const setA = new Set(wordsA);
+        const setB = new Set(wordsB);
+        let matches = 0;
+        for (const w of setA) { if (setB.has(w)) matches++; }
+        return Math.round((matches / Math.max(setA.size, setB.size)) * 100);
+      }
+
+      const score = similarity(transcript, verseText);
+      let feedback: string;
+      if (score >= 85) {
+        feedback = "Excellent recitation! Very accurate.";
+      } else if (score >= 60) {
+        feedback = "Good recitation. A few words differ from the verse — review carefully.";
+      } else if (score >= 30) {
+        feedback = "Partial match. Try reciting more slowly and clearly.";
+      } else {
+        feedback = "The recitation did not closely match this verse. Try again.";
+      }
+
+      res.json({ transcription: transcript, score, feedback });
+    } catch (error) {
+      console.error("Recitation check error:", error);
+      res.status(500).json({ error: "Recitation check failed" });
+    }
+  });
+
   return httpServer;
 }
