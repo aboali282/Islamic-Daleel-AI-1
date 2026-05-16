@@ -1,7 +1,7 @@
 {
   "name": "Daleel | دليل",
   "short_name": "Daleel",
-  "description": "Islamic AI chatbot with Qur'an reader and authentic adhkar",
+  "description": "Islamic AI chatbot with Qur'an reader, Adhkar, Prayer Times and more",
   "theme_color": "#059669",
   "background_color": "#0a1628",
   "display": "standalone",
@@ -9,14 +9,15 @@
   "scope": "/",
   "start_url": "/",
   "lang": "ar",
-  "categories": ["education", "lifestyle"],
+  "categories": ["education", "lifestyle", "religion"],
   "icons": [
     { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" },
     { "src": "/favicon.png", "sizes": "any", "type": "image/png" }
   ],
   "shortcuts": [
     { "name": "أذكار الصباح", "short_name": "صباح", "url": "/adhkar", "icons": [{ "src": "/icon-512.png", "sizes": "512x512" }] },
-    { "name": "ورد اليوم", "short_name": "اليوم", "url": "/today", "icons": [{ "src": "/icon-512.png", "sizes": "512x512" }] },
-    { "name": "القرآن الكريم", "short_name": "قرآن", "url": "/quran", "icons": [{ "src": "/icon-512.png", "sizes": "512x512" }] }
+    { "name": "حصن المسلم", "short_name": "حصن", "url": "/hisnul", "icons": [{ "src": "/icon-512.png", "sizes": "512x512" }] },
+    { "name": "القرآن الكريم", "short_name": "قرآن", "url": "/quran", "icons": [{ "src": "/icon-512.png", "sizes": "512x512" }] },
+    { "name": "تحدي القرآن", "short_name": "تحدي", "url": "/challenge", "icons": [{ "src": "/icon-512.png", "sizes": "512x512" }] }
   ]
 }

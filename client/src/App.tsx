@@ -29,6 +29,11 @@ import QiblaPage from "@/pages/qibla";
 import TasbihPage from "@/pages/tasbih";
 import KhatmPage from "@/pages/khatm";
 import StatsPage from "@/pages/stats";
+import ChallengePage from "@/pages/challenge";
+import HisnulPage from "@/pages/hisnul";
+import MyDuasPage from "@/pages/my-duas";
+import NaflPage from "@/pages/nafl";
+import KidsPage from "@/pages/kids";
 import NotFound from "@/pages/not-found";
 import { OfflineBanner } from "@/components/offline-banner";
 
@@ -52,6 +57,11 @@ function Router() {
       <Route path="/tasbih" component={TasbihPage} />
       <Route path="/khatm" component={KhatmPage} />
       <Route path="/stats" component={StatsPage} />
+      <Route path="/challenge" component={ChallengePage} />
+      <Route path="/hisnul" component={HisnulPage} />
+      <Route path="/my-duas" component={MyDuasPage} />
+      <Route path="/nafl" component={NaflPage} />
+      <Route path="/kids" component={KidsPage} />
       <Route component={NotFound} />
     </Switch>
   );

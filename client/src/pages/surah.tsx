@@ -15,10 +15,125 @@ import {
   ChevronLeft, ChevronRight, BookOpen, Star, StarOff,
   Share2, Copy, Maximize2, X, Loader2, Moon, Sun,
   Settings2, Bookmark, BookmarkCheck, Mic, MicOff,
-  MessageCircle, Eye, EyeOff, Trash2,
+  MessageCircle, Eye, EyeOff, Trash2, ImageIcon, Link2, Palette,
 } from "lucide-react";
 import type { Surah, Verse } from "@shared/schema";
 import { QuranAudioPlayer } from "@/components/quran-audio-player";
+
+/* ─── Tajweed colors ─────────────────────────────────────────── */
+const TAJWEED_COLORS: Record<string, string> = {
+  madda_normal:          "#537FFF",
+  madda_permissible:     "#537FFF",
+  madda_necessary:       "#000EBC",
+  madd_6:                "#000EBC",
+  qalaqah:               "#DD8000",
+  ikhfa:                 "#009900",
+  ikhfa_shafawi:         "#009999",
+  idgham_ghunnah:        "#009900",
+  idgham_wo_ghunnah:     "#006600",
+  idgham_shafawi:        "#009999",
+  idgham_mutajanisayn:   "#888800",
+  idgham_mutaqaribayn:   "#888800",
+  ghunnah:               "#DD8000",
+  iqlab:                 "#CC0000",
+};
+
+function parseTajweedText(raw: string): { t: string; cls?: string }[] {
+  const out: { t: string; cls?: string }[] = [];
+  const re = /<tajweed class="([^"]+)">([^<]*)<\/tajweed>|([^<]+)/g;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(raw)) !== null) {
+    if (m[1]) out.push({ t: m[2], cls: m[1] });
+    else if (m[3]) out.push({ t: m[3] });
+  }
+  return out;
+}
+
+/* ─── Canvas share-as-image ─────────────────────────────────── */
+async function generateVerseImage(
+  arabicText: string,
+  translation: string | undefined,
+  surahName: string,
+  verseNum: number,
+): Promise<Blob | null> {
+  return new Promise((resolve) => {
+    const W = 1080, H = 1080;
+    const canvas = document.createElement("canvas");
+    canvas.width = W; canvas.height = H;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return resolve(null);
+
+    // Background
+    const grad = ctx.createLinearGradient(0, 0, 0, H);
+    grad.addColorStop(0, "#0b3524");
+    grad.addColorStop(1, "#1a5c3a");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, W, H);
+
+    // Borders
+    ctx.strokeStyle = "#c9a227";
+    ctx.lineWidth = 6; ctx.strokeRect(28, 28, W - 56, H - 56);
+    ctx.lineWidth = 1.5; ctx.strokeRect(40, 40, W - 80, H - 80);
+
+    const drawWrappedText = (
+      text: string, x: number, startY: number,
+      maxW: number, lineH: number, align: CanvasTextAlign = "center",
+    ): number => {
+      ctx.textAlign = align;
+      const words = text.split(" ");
+      let line = ""; let y = startY;
+      for (const word of words) {
+        const test = line ? line + " " + word : word;
+        if (ctx.measureText(test).width > maxW && line) {
+          ctx.fillText(line, x, y); line = word; y += lineH;
+        } else { line = test; }
+      }
+      if (line) { ctx.fillText(line, x, y); y += lineH; }
+      return y;
+    };
+
+    document.fonts.ready.then(() => {
+      // Bismillah header
+      ctx.fillStyle = "#c9a227";
+      ctx.font = `40px 'Scheherazade New', serif`;
+      ctx.textAlign = "center"; ctx.direction = "rtl";
+      ctx.fillText("بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ", W / 2, 130);
+
+      // Decorative line
+      ctx.fillStyle = "#c9a22766";
+      ctx.fillRect(120, 155, W - 240, 2);
+
+      // Arabic verse
+      ctx.fillStyle = "#ffffff";
+      ctx.font = `58px 'Scheherazade New', serif`;
+      ctx.direction = "rtl";
+      let nextY = drawWrappedText(arabicText, W / 2, 290, W - 120, 110, "center");
+
+      // Translation
+      if (translation) {
+        ctx.fillStyle = "#a8d8b8";
+        ctx.font = "28px Arial, sans-serif";
+        ctx.direction = "ltr";
+        ctx.fillRect(120, nextY + 20, W - 240, 1.5);
+        nextY = drawWrappedText(translation, W / 2, nextY + 60, W - 160, 42, "center");
+      }
+
+      // Surah reference
+      ctx.fillStyle = "#c9a227";
+      ctx.font = `38px 'Scheherazade New', serif`;
+      ctx.direction = "rtl"; ctx.textAlign = "center";
+      ctx.fillText(`${surahName} ﴿${verseNum}﴾`, W / 2, H - 150);
+
+      // Branding
+      ctx.fillStyle = "#6ab88a";
+      ctx.font = "26px Arial, sans-serif";
+      ctx.direction = "ltr"; ctx.textAlign = "center";
+      ctx.fillText("دليل  |  Daleel", W / 2, H - 90);
+
+      canvas.toBlob((blob) => resolve(blob), "image/png");
+    });
+  });
+}
 
 /* ─── Constants ─────────────────────────────────────────────── */
 const FONT_SIZES = [16, 20, 24, 28, 34];
@@ -111,7 +226,7 @@ function MemoWord({ word, revealed, onReveal }: { word: string; revealed: boolea
 
 /* ─── AyahSpan ───────────────────────────────────────────────── */
 function AyahSpan({
-  verse, surahNumber, isLast, onSelect, favorited, memoMode, revealedWords, onRevealWord, fontSize,
+  verse, surahNumber, isLast, onSelect, favorited, memoMode, revealedWords, onRevealWord, fontSize, tajweedText,
 }: {
   verse: Verse;
   surahNumber: number;
@@ -122,6 +237,7 @@ function AyahSpan({
   revealedWords: Set<string>;
   onRevealWord: (key: string) => void;
   fontSize: number;
+  tajweedText?: string;
 }) {
   const arabicText = verse.textUthmani || verse.text;
   const words = arabicText.split(" ");
@@ -143,14 +259,32 @@ function AyahSpan({
         {words.map((w, i) => {
           const key = `${surahNumber}:${verse.numberInSurah}:${i}`;
           return (
-            <MemoWord
-              key={key}
-              word={w}
-              revealed={revealedWords.has(key)}
-              onReveal={() => onRevealWord(key)}
-            />
+            <MemoWord key={key} word={w} revealed={revealedWords.has(key)} onReveal={() => onRevealWord(key)} />
           );
         })}
+        {numberBadge}
+        {!isLast && " "}
+      </span>
+    );
+  }
+
+  if (tajweedText) {
+    const parts = parseTajweedText(tajweedText);
+    return (
+      <span
+        className="group inline cursor-pointer"
+        onClick={() => onSelect(verse)}
+        data-testid={`verse-${verse.numberInSurah}`}
+        style={{ fontSize }}
+      >
+        {parts.map((p, i) => (
+          <span
+            key={i}
+            style={{ color: p.cls ? (TAJWEED_COLORS[p.cls] ?? undefined) : undefined }}
+          >
+            {p.t}
+          </span>
+        ))}
         {numberBadge}
         {!isLast && " "}
       </span>
@@ -452,6 +586,40 @@ function VerseActionSheet({
     navigate("/");
   };
 
+  const handleShareAsImage = async () => {
+    if (!verse || !surah) return;
+    const blob = await generateVerseImage(
+      verse.textUthmani || verse.text,
+      verse.translation,
+      surah.name,
+      verse.numberInSurah,
+    );
+    if (!blob) {
+      toast({ description: isRTL ? "تعذر إنشاء الصورة" : "Could not generate image", variant: "destructive" });
+      return;
+    }
+    try {
+      const file = new File([blob], `quran-${surah.number}-${verse.numberInSurah}.png`, { type: "image/png" });
+      if (navigator.canShare?.({ files: [file] })) {
+        await navigator.share({ files: [file], title: `${surah.name} ${reference}` });
+      } else {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url; a.download = file.name;
+        document.body.appendChild(a); a.click();
+        document.body.removeChild(a); URL.revokeObjectURL(url);
+        toast({ description: isRTL ? "تم تحميل الصورة" : "Image downloaded" });
+      }
+    } catch { /* user cancelled */ }
+  };
+
+  const handleCopyLink = async () => {
+    if (!verse || !surah) return;
+    const url = `${window.location.origin}/quran/${surah.number}?v=${verse.numberInSurah}`;
+    await navigator.clipboard.writeText(url);
+    toast({ description: isRTL ? "تم نسخ الرابط" : "Link copied to clipboard" });
+  };
+
   if (!verse) return null;
 
   const asad = extra?.find((e) => e.edition.englishName === "Muhammad Asad");
@@ -465,16 +633,18 @@ function VerseActionSheet({
             <span className="text-sm text-muted-foreground">
               {surah?.name} — {isRTL ? "آية" : "Verse"} {verse.numberInSurah}
             </span>
-            <div className="flex gap-1">
+            <div className="flex gap-0.5 flex-wrap justify-end">
               <Button variant="ghost" size="icon" className="h-8 w-8" onClick={handleBookmark} data-testid="button-verse-bookmark" title={bookmarked ? "Remove bookmark" : "Add bookmark"}>
-                {bookmarked
-                  ? <BookmarkCheck className="w-4 h-4 text-primary fill-primary" />
-                  : <Bookmark className="w-4 h-4" />}
+                {bookmarked ? <BookmarkCheck className="w-4 h-4 text-primary fill-primary" /> : <Bookmark className="w-4 h-4" />}
               </Button>
               <Button variant="ghost" size="icon" className="h-8 w-8" onClick={handleFavorite} data-testid="button-verse-fav">
-                {favorited
-                  ? <Star className="w-4 h-4 text-yellow-500 fill-yellow-500" />
-                  : <StarOff className="w-4 h-4" />}
+                {favorited ? <Star className="w-4 h-4 text-yellow-500 fill-yellow-500" /> : <StarOff className="w-4 h-4" />}
+              </Button>
+              <Button variant="ghost" size="icon" className="h-8 w-8" onClick={handleShareAsImage} data-testid="button-verse-image" title={isRTL ? "مشاركة كصورة" : "Share as image"}>
+                <ImageIcon className="w-4 h-4 text-emerald-600" />
+              </Button>
+              <Button variant="ghost" size="icon" className="h-8 w-8" onClick={handleCopyLink} data-testid="button-verse-link" title={isRTL ? "نسخ الرابط" : "Copy link"}>
+                <Link2 className="w-4 h-4 text-blue-500" />
               </Button>
               <Button variant="ghost" size="icon" className="h-8 w-8" onClick={handleShare} data-testid="button-verse-share">
                 <Share2 className="w-4 h-4" />
@@ -555,12 +725,14 @@ function ReadingSettingsPopover({
   fontSizeIdx, setFontSizeIdx,
   nightMode, setNightMode,
   memoMode, setMemoMode,
+  tajweedMode, setTajweedMode,
   selectedTranslation, setSelectedTranslation,
   isRTL,
 }: {
   fontSizeIdx: number; setFontSizeIdx: (n: number) => void;
   nightMode: boolean; setNightMode: (v: boolean) => void;
   memoMode: boolean; setMemoMode: (v: boolean) => void;
+  tajweedMode: boolean; setTajweedMode: (v: boolean) => void;
   selectedTranslation: string; setSelectedTranslation: (v: string) => void;
   isRTL: boolean;
 }) {
@@ -623,6 +795,21 @@ function ReadingSettingsPopover({
           </Button>
         </div>
 
+        <div className="flex items-center justify-between">
+          <div>
+            <span className="text-sm">{isRTL ? "ألوان التجويد" : "Tajweed Colors"}</span>
+            <p className="text-xs text-muted-foreground leading-tight">{isRTL ? "تلوين الأحكام" : "Color-coded rules"}</p>
+          </div>
+          <Button
+            size="sm" variant={tajweedMode ? "default" : "outline"} className="h-7 gap-1.5 text-xs"
+            onClick={() => setTajweedMode(!tajweedMode)}
+            data-testid="button-tajweed-mode"
+          >
+            <Palette className="w-3 h-3" />
+            {tajweedMode ? (isRTL ? "تشغيل" : "On") : (isRTL ? "إيقاف" : "Off")}
+          </Button>
+        </div>
+
         <div className="space-y-1.5">
           <span className="text-sm">{isRTL ? "الترجمة" : "Translation"}</span>
           <Select value={selectedTranslation} onValueChange={setSelectedTranslation}>
@@ -636,6 +823,18 @@ function ReadingSettingsPopover({
             </SelectContent>
           </Select>
         </div>
+
+        {tajweedMode && (
+          <div className="rounded-lg bg-muted/50 p-2 space-y-1 text-xs">
+            <p className="font-medium">{isRTL ? "دليل الألوان:" : "Color guide:"}</p>
+            <div className="grid grid-cols-2 gap-x-2 gap-y-0.5">
+              <span style={{ color: "#537FFF" }}>■ {isRTL ? "مد" : "Madd"}</span>
+              <span style={{ color: "#DD8000" }}>■ {isRTL ? "غنة/قلقلة" : "Ghunnah"}</span>
+              <span style={{ color: "#009900" }}>■ {isRTL ? "إخفاء/إدغام" : "Ikhfa/Idgham"}</span>
+              <span style={{ color: "#CC0000" }}>■ {isRTL ? "إقلاب" : "Iqlab"}</span>
+            </div>
+          </div>
+        )}
       </PopoverContent>
     </Popover>
   );
@@ -671,6 +870,7 @@ export default function SurahPage() {
 
   const [memoMode, setMemoMode] = useState(false);
   const [revealedWords, setRevealedWords] = useState<Set<string>>(new Set());
+  const [tajweedMode, setTajweedMode] = useState(false);
 
   const [selectedTranslation, setSelectedTranslationRaw] = useState<string>(
     () => localStorage.getItem(TRANSLATION_KEY) || "default"
@@ -695,6 +895,37 @@ export default function SurahPage() {
     enabled: selectedTranslation !== "default",
     staleTime: Infinity,
   });
+
+  const { data: tajweedData } = useQuery<{ numberInSurah: number; text: string }[]>({
+    queryKey: ["tajweed", surahNumber],
+    queryFn: async () => {
+      const r = await fetch(`https://api.alquran.cloud/v1/surah/${surahNumber}/ar.tajweed`);
+      const j = await r.json();
+      return j.data?.ayahs ?? [];
+    },
+    enabled: tajweedMode,
+    staleTime: Infinity,
+  });
+
+  const tajweedMap = new Map<number, string>();
+  if (tajweedData) tajweedData.forEach((a) => tajweedMap.set(a.numberInSurah, a.text));
+
+  // Scroll to verse when ?v= param is present in URL (direct link)
+  useEffect(() => {
+    const sp = new URLSearchParams(window.location.search);
+    const v = sp.get("v");
+    if (!v || !data) return;
+    const num = parseInt(v, 10);
+    if (isNaN(num)) return;
+    setTimeout(() => {
+      const el = document.querySelector(`[data-testid="verse-${num}"]`);
+      if (!el) return;
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+      (el as HTMLElement).style.transition = "background 0.5s";
+      (el as HTMLElement).style.background = "rgba(16,185,129,0.18)";
+      setTimeout(() => { (el as HTMLElement).style.background = ""; }, 2600);
+    }, 500);
+  }, [data]);
 
   const verses = data?.verses || [];
   const surah = data?.surah;
@@ -840,6 +1071,8 @@ export default function SurahPage() {
               setNightMode={setNightMode}
               memoMode={memoMode}
               setMemoMode={setMemoMode}
+              tajweedMode={tajweedMode}
+              setTajweedMode={setTajweedMode}
               selectedTranslation={selectedTranslation}
               setSelectedTranslation={setSelectedTranslation}
               isRTL={isRTL}
@@ -875,6 +1108,12 @@ export default function SurahPage() {
                 className="leading-[2.2] text-right text-foreground"
                 style={{ fontFamily: "'Scheherazade New','Amiri',serif" }}
               >
+                {tajweedMode && !tajweedData && (
+                  <div className="flex items-center justify-center gap-2 py-2 text-xs text-muted-foreground">
+                    <Loader2 className="w-3 h-3 animate-spin" />
+                    {isRTL ? "جاري تحميل ألوان التجويد..." : "Loading tajweed colors..."}
+                  </div>
+                )}
                 {verses.map((verse, idx) => (
                   <AyahSpan
                     key={verse.numberInSurah}
@@ -887,6 +1126,7 @@ export default function SurahPage() {
                     revealedWords={revealedWords}
                     onRevealWord={handleRevealWord}
                     fontSize={fontSize}
+                    tajweedText={tajweedMode ? tajweedMap.get(verse.numberInSurah) : undefined}
                   />
                 ))}
               </p>

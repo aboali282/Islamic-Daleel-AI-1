@@ -8,7 +8,7 @@ import { Separator } from "@/components/ui/separator";
 import { useTheme } from "@/components/theme-provider";
 import { useLanguage } from "@/components/language-context";
 import { useSettings, type Madhhab, type ChatHistoryMode, type UserMode } from "@/components/settings-context";
-import { Moon, Sun, MessageCircle, BookOpen, Languages, Heart, Settings, Type, Scale, HelpCircle, FileText, History, GraduationCap, User, Wind, Clock, MoreHorizontal, CalendarDays, Search, Bell, BellOff, CheckSquare, Compass, Circle, BookMarked, BarChart2 } from "lucide-react";
+import { Moon, Sun, MessageCircle, BookOpen, Languages, Heart, Settings, Type, Scale, HelpCircle, FileText, History, GraduationCap, User, Wind, Clock, MoreHorizontal, CalendarDays, Search, Bell, BellOff, CheckSquare, Compass, Circle, BookMarked, BarChart2, Brain, Shield, Smile } from "lucide-react";
 import { ThemePicker } from "@/components/backgrounds/theme-picker";
 import daleelLogo from "@/assets/daleel-logo-latest.jpg";
 import { useEffect } from "react";
@@ -124,7 +124,7 @@ export function Header() {
           <Popover>
             <PopoverTrigger asChild>
               <Button
-                variant={["/favorites", "/faq", "/learning", "/islamic-days", "/today"].includes(location) ? "default" : "ghost"}
+                variant={["/favorites", "/faq", "/learning", "/islamic-days", "/today", "/challenge", "/hisnul", "/my-duas", "/nafl", "/kids"].includes(location) ? "default" : "ghost"}
                 size="sm"
                 className="gap-1"
                 data-testid="nav-more"
@@ -184,6 +184,37 @@ export function Header() {
                   <Button variant={location === "/stats" ? "secondary" : "ghost"} size="sm" className="w-full justify-start gap-2" data-testid="nav-stats">
                     <BarChart2 className="h-4 w-4 text-primary" />
                     <span>{language === "ar" ? "إحصائياتي" : "My Stats"}</span>
+                  </Button>
+                </Link>
+                <Separator className="my-0.5" />
+                <Link href="/challenge">
+                  <Button variant={location === "/challenge" ? "secondary" : "ghost"} size="sm" className="w-full justify-start gap-2" data-testid="nav-challenge">
+                    <Brain className="h-4 w-4 text-violet-500" />
+                    <span>{language === "ar" ? "تحدي القرآن" : "Quran Challenge"}</span>
+                  </Button>
+                </Link>
+                <Link href="/hisnul">
+                  <Button variant={location === "/hisnul" ? "secondary" : "ghost"} size="sm" className="w-full justify-start gap-2" data-testid="nav-hisnul">
+                    <Shield className="h-4 w-4 text-emerald-600" />
+                    <span>{language === "ar" ? "حصن المسلم" : "Hisnul Muslim"}</span>
+                  </Button>
+                </Link>
+                <Link href="/my-duas">
+                  <Button variant={location === "/my-duas" ? "secondary" : "ghost"} size="sm" className="w-full justify-start gap-2" data-testid="nav-my-duas">
+                    <Heart className="h-4 w-4 text-rose-500" />
+                    <span>{language === "ar" ? "أدعيتي الشخصية" : "My Duas"}</span>
+                  </Button>
+                </Link>
+                <Link href="/nafl">
+                  <Button variant={location === "/nafl" ? "secondary" : "ghost"} size="sm" className="w-full justify-start gap-2" data-testid="nav-nafl">
+                    <Moon className="h-4 w-4 text-indigo-500" />
+                    <span>{language === "ar" ? "تتبع النوافل" : "Nafl Tracker"}</span>
+                  </Button>
+                </Link>
+                <Link href="/kids">
+                  <Button variant={location === "/kids" ? "secondary" : "ghost"} size="sm" className="w-full justify-start gap-2" data-testid="nav-kids">
+                    <Smile className="h-4 w-4 text-amber-500" />
+                    <span>{language === "ar" ? "ركن الأطفال" : "Kids Corner"}</span>
                   </Button>
                 </Link>
               </div>
