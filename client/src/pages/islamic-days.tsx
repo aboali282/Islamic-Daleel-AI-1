@@ -287,7 +287,7 @@ function DuaBlock({ dua, isRTL }: { dua: Dua; isRTL: boolean }) {
       <p className="text-xs text-muted-foreground italic" dir={isRTL ? "rtl" : "ltr"}>
         💡 {isRTL ? dua.meaning_ar : dua.meaning_en}
       </p>
-      <p className="text-xs text-muted-foreground/70" dir={isRTL ? "rtl" : "ltr"}>
+      <p className="text-xs text-muted-foreground" dir={isRTL ? "rtl" : "ltr"}>
         📚 {isRTL ? dua.source_ar : dua.source_en}
       </p>
     </div>
@@ -328,7 +328,7 @@ function DayCard({ day, isRTL }: { day: IslamicDay; isRTL: boolean }) {
 
         {/* Virtue summary */}
         <div className="bg-muted/50 rounded-lg px-3 py-2.5 mt-2" dir={isRTL ? "rtl" : "ltr"}>
-          <p className="text-xs leading-relaxed text-foreground/80">
+          <p className="text-xs leading-relaxed text-foreground">
             {isRTL ? day.virtue_ar : day.virtue_en}
           </p>
         </div>

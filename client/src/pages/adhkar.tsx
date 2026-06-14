@@ -1392,7 +1392,7 @@ function DhikrCard({ dhikr, language, onToggle }: { dhikr: Dhikr; language: stri
         >
           {dhikr.arabic}
         </p>
-        <p className="text-sm text-foreground/80">{isRTL ? dhikr.translation_ar : dhikr.translation_en}</p>
+        <p className="text-sm text-foreground">{isRTL ? dhikr.translation_ar : dhikr.translation_en}</p>
         {(isRTL ? dhikr.virtue_ar : dhikr.virtue_en) && (
           <div className="bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 rounded-md px-3 py-2">
             <p className="text-xs text-amber-800 dark:text-amber-300">

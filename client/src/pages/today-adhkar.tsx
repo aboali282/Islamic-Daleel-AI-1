@@ -127,7 +127,7 @@ export default function TodayAdhkarPage() {
                 {isRTL ? "ورد اليوم" : "Today's Adhkar"}
               </h1>
               <p className="text-sm text-muted-foreground">{dateStr}</p>
-              <p className="text-xs text-muted-foreground/60">
+              <p className="text-xs text-muted-foreground">
                 {isRTL ? hijri.formatted.ar : hijri.formatted.en}
               </p>
             </div>

@@ -316,7 +316,7 @@ export default function ChatPage() {
               <div className="w-20 h-20 rounded-full bg-primary/10 flex items-center justify-center mb-4">
                 <Sparkles className="w-10 h-10 text-primary" />
               </div>
-              <p className="text-xs text-muted-foreground/70 mb-2">
+              <p className="text-xs text-muted-foreground mb-2">
                 {isRTL ? hijri.formatted.ar : hijri.formatted.en}
               </p>
               <h1 className="text-2xl font-semibold mb-2">{t("welcome")}</h1>
@@ -347,7 +347,7 @@ export default function ChatPage() {
                       {todayHadith.translation_en}
                     </p>
                   )}
-                  <p className="text-xs text-muted-foreground/60 text-left">
+                  <p className="text-xs text-muted-foreground text-left">
                     {isRTL ? todayHadith.source_ar : todayHadith.source_en}
                   </p>
                 </div>
