@@ -34,7 +34,6 @@ function ReciterRow({
       }`}
       data-testid={`reciter-${r.id}`}
     >
-      <span className="text-xl shrink-0">{r.countryFlag}</span>
       <div className="flex-1 min-w-0">
         <p className="text-sm font-medium truncate" dir="rtl">{r.nameAr}</p>
         <p className="text-xs text-muted-foreground truncate">
