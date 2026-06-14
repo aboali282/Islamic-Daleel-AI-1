@@ -4,14 +4,18 @@ import { Slider } from "@/components/ui/slider";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
 import { useLanguage } from "@/components/language-context";
 import {
   Play, Pause, Square, Volume2, VolumeX, Mic2,
-  Loader2, ChevronDown, ChevronUp, Users,
+  Loader2, ChevronDown, ChevronUp, Users, SkipForward,
 } from "lucide-react";
 import { RECITERS, getAudioUrl, type Reciter } from "@/data/reciters";
 
 const STORAGE_KEY = "daleel-selected-reciter";
+const CONTINUE_RECITER_KEY = "daleel-continue-reciter";
+const AUTO_ADVANCE_KEY = "daleel-auto-advance";
 
 function ReciterRow({
   r, selected, isRTL, onSelect, badgeVariant,
@@ -68,9 +72,11 @@ interface Props {
   surahNumber: number;
   surahNameAr: string;
   surahNameEn: string;
+  onSurahEnd?: () => void;
+  autoPlay?: boolean;
 }
 
-export function QuranAudioPlayer({ surahNumber, surahNameAr, surahNameEn }: Props) {
+export function QuranAudioPlayer({ surahNumber, surahNameAr, surahNameEn, onSurahEnd, autoPlay }: Props) {
   const { language } = useLanguage();
   const isRTL = language === "ar";
 
@@ -88,10 +94,27 @@ export function QuranAudioPlayer({ surahNumber, surahNameAr, surahNameEn }: Prop
   const [expanded, setExpanded] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
 
+  const [autoAdvance, setAutoAdvance] = useState<boolean>(() =>
+    localStorage.getItem(AUTO_ADVANCE_KEY) === "true"
+  );
+  const [continueId, setContinueId] = useState<string>(() =>
+    localStorage.getItem(CONTINUE_RECITER_KEY) ?? localStorage.getItem(STORAGE_KEY) ?? "afasy"
+  );
+
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const resolvedUrl = useRef<string>("");
+  const autoAdvanceRef = useRef(autoAdvance);
+  const continueIdRef = useRef(continueId);
+  const onSurahEndRef = useRef(onSurahEnd);
+  const initAudioRef = useRef<(() => void) | null>(null);
+  const autoPlayFiredRef = useRef(false);
+
+  useEffect(() => { autoAdvanceRef.current = autoAdvance; }, [autoAdvance]);
+  useEffect(() => { continueIdRef.current = continueId; }, [continueId]);
+  useEffect(() => { onSurahEndRef.current = onSurahEnd; }, [onSurahEnd]);
 
   const selectedReciter = RECITERS.find(r => r.id === selectedId) ?? RECITERS[0];
+  const continueReciter = RECITERS.find(r => r.id === continueId) ?? RECITERS[0];
 
   const destroyAudio = useCallback(() => {
     if (audioRef.current) {
@@ -131,7 +154,16 @@ export function QuranAudioPlayer({ surahNumber, surahNameAr, surahNameEn }: Prop
 
       audio.addEventListener("loadedmetadata", () => setDuration(audio.duration));
       audio.addEventListener("timeupdate", () => setCurrentTime(audio.currentTime));
-      audio.addEventListener("ended", () => { setPlaying(false); setCurrentTime(0); });
+      audio.addEventListener("ended", () => {
+        setPlaying(false);
+        setCurrentTime(0);
+        if (autoAdvanceRef.current && onSurahEndRef.current) {
+          const nextReciterId = continueIdRef.current;
+          setSelectedId(nextReciterId);
+          localStorage.setItem(STORAGE_KEY, nextReciterId);
+          setTimeout(() => onSurahEndRef.current?.(), 150);
+        }
+      });
       audio.addEventListener("error", () => {
         setError(isRTL ? "تعذّر تشغيل الملف" : "Could not load audio");
         setLoading(false);
@@ -147,6 +179,16 @@ export function QuranAudioPlayer({ surahNumber, surahNameAr, surahNameEn }: Prop
       setLoading(false);
     }
   }, [selectedReciter, surahNumber, playing, volume, muted, speed, isRTL]);
+
+  useEffect(() => { initAudioRef.current = initAudio; }, [initAudio]);
+
+  useEffect(() => {
+    if (autoPlay && !autoPlayFiredRef.current) {
+      autoPlayFiredRef.current = true;
+      const t = setTimeout(() => initAudioRef.current?.(), 600);
+      return () => clearTimeout(t);
+    }
+  }, [autoPlay]);
 
   const handleStop = () => { destroyAudio(); setError(null); };
 
@@ -182,11 +224,20 @@ export function QuranAudioPlayer({ surahNumber, surahNameAr, surahNameEn }: Prop
     setSheetOpen(false);
   };
 
+  const handleAutoAdvanceToggle = (val: boolean) => {
+    setAutoAdvance(val);
+    localStorage.setItem(AUTO_ADVANCE_KEY, String(val));
+  };
+
+  const handleContinueReciter = (id: string) => {
+    setContinueId(id);
+    localStorage.setItem(CONTINUE_RECITER_KEY, id);
+  };
+
   const livingReciters = RECITERS.filter(r => r.isAlive && !r.isQiraat);
   const deceasedReciters = RECITERS.filter(r => !r.isAlive && !r.isQiraat);
   const qiraatReciters = RECITERS.filter(r => r.isQiraat);
 
-  // Group القراءات by imam
   const qiraatByImam = qiraatReciters.reduce<Record<string, typeof qiraatReciters>>((acc, r) => {
     const imam = r.qiraatImam ?? "أخرى";
     if (!acc[imam]) acc[imam] = [];
@@ -251,6 +302,85 @@ export function QuranAudioPlayer({ surahNumber, surahNameAr, surahNameEn }: Prop
               </SheetHeader>
               <ScrollArea className="h-[calc(85vh-70px)]">
                 <div className="p-3 space-y-5">
+
+                  {/* ─── Auto-advance setting ─── */}
+                  <div className="bg-muted/50 rounded-xl p-3 space-y-3">
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <SkipForward className="w-4 h-4 text-primary shrink-0" />
+                        <div className="min-w-0">
+                          <p className="text-sm font-semibold leading-tight">
+                            {isRTL ? "الانتقال التلقائي" : "Auto-advance"}
+                          </p>
+                          <p className="text-xs text-muted-foreground leading-tight">
+                            {isRTL ? "تشغيل السورة التالية تلقائياً عند الانتهاء" : "Play next surah automatically when done"}
+                          </p>
+                        </div>
+                      </div>
+                      <Switch
+                        checked={autoAdvance}
+                        onCheckedChange={handleAutoAdvanceToggle}
+                        data-testid="switch-auto-advance"
+                      />
+                    </div>
+
+                    {autoAdvance && (
+                      <div className="space-y-1.5 pt-1 border-t border-border/50">
+                        <p className="text-xs font-medium text-muted-foreground px-0.5">
+                          {isRTL ? "شيخ السورة التالية:" : "Reciter for next surah:"}
+                        </p>
+                        <Select value={continueId} onValueChange={handleContinueReciter}>
+                          <SelectTrigger
+                            className="h-9 text-sm"
+                            data-testid="select-continue-reciter"
+                          >
+                            <SelectValue>
+                              <span dir="rtl" className="truncate">
+                                {continueReciter.riwaya ?? continueReciter.nameAr}
+                              </span>
+                            </SelectValue>
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectGroup>
+                              <SelectLabel className="text-emerald-600 dark:text-emerald-400">
+                                {isRTL ? "مشايخ أحياء" : "Living Reciters"}
+                              </SelectLabel>
+                              {livingReciters.map(r => (
+                                <SelectItem key={r.id} value={r.id}>
+                                  <span dir="rtl">{r.nameAr}</span>
+                                </SelectItem>
+                              ))}
+                            </SelectGroup>
+                            <SelectGroup>
+                              <SelectLabel className="text-muted-foreground">
+                                {isRTL ? "متوفون — رحمهم الله" : "Deceased Reciters"}
+                              </SelectLabel>
+                              {deceasedReciters.map(r => (
+                                <SelectItem key={r.id} value={r.id}>
+                                  <span dir="rtl">{r.nameAr}</span>
+                                </SelectItem>
+                              ))}
+                            </SelectGroup>
+                            <SelectGroup>
+                              <SelectLabel className="text-amber-600 dark:text-amber-400">
+                                {isRTL ? "القراءات العشر" : "Ten Qira'at"}
+                              </SelectLabel>
+                              {qiraatReciters.map(r => (
+                                <SelectItem key={r.id} value={r.id}>
+                                  <span dir="rtl">{r.riwaya ?? r.nameAr}</span>
+                                </SelectItem>
+                              ))}
+                            </SelectGroup>
+                          </SelectContent>
+                        </Select>
+                        <p className="text-[10px] text-muted-foreground px-0.5">
+                          {isRTL
+                            ? `بعد انتهاء هذه السورة، ستُشغَّل التالية بصوت: ${continueReciter.nameAr}`
+                            : `After this surah ends, the next will play with: ${continueReciter.nameEn}`}
+                        </p>
+                      </div>
+                    )}
+                  </div>
 
                   {/* Living reciters */}
                   <div>
@@ -332,6 +462,16 @@ export function QuranAudioPlayer({ surahNumber, surahNameAr, surahNameEn }: Prop
             </SheetContent>
           </Sheet>
 
+          {/* Auto-advance indicator */}
+          {autoAdvance && onSurahEnd && (
+            <div className="shrink-0 flex items-center gap-1 bg-primary/10 rounded-full px-2 py-0.5">
+              <SkipForward className="w-3 h-3 text-primary" />
+              <span className="text-[10px] text-primary font-medium hidden sm:inline">
+                {isRTL ? "تلقائي" : "Auto"}
+              </span>
+            </div>
+          )}
+
           {/* Right controls */}
           <div className="flex items-center gap-1 shrink-0">
             {/* Stop */}
@@ -412,6 +552,12 @@ export function QuranAudioPlayer({ surahNumber, surahNameAr, surahNameEn }: Prop
               data-testid="slider-volume"
             />
             <div className="flex-1" />
+            {autoAdvance && onSurahEnd && (
+              <p className="text-[10px] text-primary flex items-center gap-1">
+                <SkipForward className="w-3 h-3" />
+                {isRTL ? continueReciter.nameAr : continueReciter.nameEn}
+              </p>
+            )}
             <p className="text-xs text-muted-foreground">
               {isRTL ? surahNameAr : surahNameEn}
             </p>

@@ -846,6 +846,8 @@ export default function SurahPage() {
   const params = useParams<{ surahNumber: string }>();
   const surahNumber = parseInt(params.surahNumber || "1");
   const { isFavorite } = useFavorites();
+  const [, navigate] = useWouterLocation();
+  const autoPlay = new URLSearchParams(window.location.search).get("autoplay") === "1";
 
   const [showTranslation, setShowTranslation] = useState(true);
   const [selectedVerse, setSelectedVerse] = useState<Verse | null>(null);
@@ -1027,6 +1029,8 @@ export default function SurahPage() {
         surahNumber={surahNumber}
         surahNameAr={surah?.name ?? ""}
         surahNameEn={surah?.englishName ?? `Surah ${surahNumber}`}
+        autoPlay={autoPlay}
+        onSurahEnd={surahNumber < 114 ? () => navigate(`/quran/${surahNumber + 1}?autoplay=1`) : undefined}
       />
 
       <div className="sticky top-0 z-10 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 p-3">
