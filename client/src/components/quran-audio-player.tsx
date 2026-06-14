@@ -56,15 +56,13 @@ function formatTime(sec: number): string {
 }
 
 async function resolveAudioUrl(reciter: Reciter, surahNumber: number): Promise<string> {
-  if (reciter.source === "islamic_network") {
-    return getAudioUrl(reciter, surahNumber);
-  }
   const resp = await fetch(
-    `https://api.quran.com/api/v4/chapter_recitations/${reciter.identifier}/${surahNumber}`
+    `/api/quran/audio-url?source=${reciter.source}&identifier=${encodeURIComponent(reciter.identifier)}&surah=${surahNumber}`
   );
-  if (!resp.ok) throw new Error("fetch failed");
+  if (!resp.ok) throw new Error("audio_not_found");
   const json = await resp.json();
-  return json?.audio_file?.audio_url ?? "";
+  if (!json.url) throw new Error("audio_not_found");
+  return json.url;
 }
 
 interface Props {

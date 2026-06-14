@@ -535,6 +535,36 @@ You are answering for a general user. Provide clear, practical answers:
     }
   });
 
+  /* ─── Audio URL proxy (avoids CORS for Quran.com API) ───────────────────── */
+  app.get("/api/quran/audio-url", async (req, res) => {
+    try {
+      const { source, identifier, surah } = req.query as Record<string, string>;
+      if (!source || !identifier || !surah) {
+        return res.status(400).json({ error: "Missing params" });
+      }
+
+      if (source === "islamic_network") {
+        const url = `https://cdn.islamic.network/quran/audio-surah/128/${identifier}/${surah}.mp3`;
+        return res.json({ url });
+      }
+
+      if (source === "quran_com") {
+        const apiUrl = `https://api.quran.com/api/v4/chapter_recitations/${identifier}/${surah}`;
+        const resp = await fetch(apiUrl, { headers: { Accept: "application/json" } });
+        if (!resp.ok) return res.status(404).json({ error: "Audio not found on Quran.com" });
+        const json = await resp.json() as { audio_file?: { audio_url?: string } };
+        const url = json?.audio_file?.audio_url ?? "";
+        if (!url) return res.status(404).json({ error: "No audio URL in response" });
+        return res.json({ url });
+      }
+
+      return res.status(400).json({ error: "Unknown source" });
+    } catch (error) {
+      console.error("Audio proxy error:", error);
+      return res.status(500).json({ error: "Failed to resolve audio URL" });
+    }
+  });
+
   /* ─── Recitation checker ─────────────────────────────────────────────────── */
   app.post("/api/quran/check-recitation", async (req, res) => {
     try {
