@@ -17,10 +17,14 @@ export interface Reciter {
   isQiraat?: boolean;
 }
 
+// NOTE: Islamic Network CDN returns 403 for most identifiers except:
+// ar.alafasy, ar.abdullahbasfar, ar.faresabbad, ar.abdulbasitmurattal, ar.abdulbasitmujawwad
+// All others must use quran_com source with verified chapter_recitation IDs.
+
 export const RECITERS: Reciter[] = [
 
   // ═══════════════════════════════════════════════════════
-  //  أحياء — Islamic Network (CDN مباشر، 100% موثوق)
+  //  أحياء
   // ═══════════════════════════════════════════════════════
   {
     id: "afasy",
@@ -30,7 +34,7 @@ export const RECITERS: Reciter[] = [
     isAlive: true,
     style: "مرتّل",
     styleEn: "Murattal",
-    source: "islamic_network",
+    source: "islamic_network",  // ✓ 200 OK
     identifier: "ar.alafasy",
     featured: true,
   },
@@ -42,8 +46,8 @@ export const RECITERS: Reciter[] = [
     isAlive: true,
     style: "مرتّل",
     styleEn: "Murattal",
-    source: "islamic_network",
-    identifier: "ar.abdurrahmanas-sudais",
+    source: "quran_com",  // ✓ ID 3
+    identifier: "3",
     featured: true,
   },
   {
@@ -54,8 +58,8 @@ export const RECITERS: Reciter[] = [
     isAlive: true,
     style: "مرتّل",
     styleEn: "Murattal",
-    source: "islamic_network",
-    identifier: "ar.mahermuaiqly",
+    source: "quran_com",  // ✓ ID 52
+    identifier: "52",
     featured: true,
   },
   {
@@ -66,8 +70,8 @@ export const RECITERS: Reciter[] = [
     isAlive: true,
     style: "مرتّل",
     styleEn: "Murattal",
-    source: "islamic_network",
-    identifier: "ar.saoodshuraym",
+    source: "quran_com",  // ✓ ID 10
+    identifier: "10",
     featured: true,
   },
   {
@@ -78,8 +82,20 @@ export const RECITERS: Reciter[] = [
     isAlive: true,
     style: "مرتّل",
     styleEn: "Murattal",
-    source: "islamic_network",
-    identifier: "ar.saadalghamdi",
+    source: "quran_com",  // ✓ ID 13
+    identifier: "13",
+    featured: true,
+  },
+  {
+    id: "dosari",
+    nameAr: "ياسر الدوسري",
+    nameEn: "Yasser Al-Dosari",
+    country: "السعودية",
+    isAlive: true,
+    style: "مرتّل",
+    styleEn: "Murattal",
+    source: "quran_com",  // ✓ ID 174
+    identifier: "174",
     featured: true,
   },
   {
@@ -90,8 +106,8 @@ export const RECITERS: Reciter[] = [
     isAlive: true,
     style: "مرتّل",
     styleEn: "Murattal",
-    source: "islamic_network",
-    identifier: "ar.hudhaify",
+    source: "quran_com",  // ✓ ID 167
+    identifier: "167",
   },
   {
     id: "ajamy",
@@ -101,8 +117,8 @@ export const RECITERS: Reciter[] = [
     isAlive: true,
     style: "مرتّل",
     styleEn: "Murattal",
-    source: "islamic_network",
-    identifier: "ar.ahmedajamy",
+    source: "quran_com",  // ✓ ID 19
+    identifier: "19",
   },
   {
     id: "hanirifai",
@@ -112,19 +128,8 @@ export const RECITERS: Reciter[] = [
     isAlive: true,
     style: "مرتّل",
     styleEn: "Murattal",
-    source: "islamic_network",
-    identifier: "ar.hanirifai",
-  },
-  {
-    id: "ibrahimakhbar",
-    nameAr: "إبراهيم الأخضر",
-    nameEn: "Ibrahim Al-Akhdar",
-    country: "السعودية",
-    isAlive: true,
-    style: "مرتّل",
-    styleEn: "Murattal",
-    source: "islamic_network",
-    identifier: "ar.ibrahimakhbar",
+    source: "quran_com",  // ✓ ID 5
+    identifier: "5",
   },
   {
     id: "basfar",
@@ -134,7 +139,7 @@ export const RECITERS: Reciter[] = [
     isAlive: true,
     style: "مرتّل",
     styleEn: "Murattal",
-    source: "islamic_network",
+    source: "islamic_network",  // ✓ 200 OK
     identifier: "ar.abdullahbasfar",
   },
   {
@@ -145,8 +150,8 @@ export const RECITERS: Reciter[] = [
     isAlive: true,
     style: "مرتّل",
     styleEn: "Murattal",
-    source: "islamic_network",
-    identifier: "ar.shaatree",
+    source: "quran_com",  // ✓ ID 4
+    identifier: "4",
   },
   {
     id: "jibreel",
@@ -156,8 +161,8 @@ export const RECITERS: Reciter[] = [
     isAlive: true,
     style: "مرتّل",
     styleEn: "Murattal",
-    source: "islamic_network",
-    identifier: "ar.muhammadjibreel",
+    source: "quran_com",  // ✓ ID 169
+    identifier: "169",
   },
   {
     id: "faresabbad",
@@ -167,24 +172,8 @@ export const RECITERS: Reciter[] = [
     isAlive: true,
     style: "مرتّل",
     styleEn: "Murattal",
-    source: "islamic_network",
+    source: "islamic_network",  // ✓ 200 OK
     identifier: "ar.faresabbad",
-  },
-
-  // ═══════════════════════════════════════════════════════
-  //  أحياء — Quran.com (معرّفات مُختبَرة وصحيحة)
-  // ═══════════════════════════════════════════════════════
-  {
-    id: "dosari",
-    nameAr: "ياسر الدوسري",
-    nameEn: "Yasser Al-Dosari",
-    country: "السعودية",
-    isAlive: true,
-    style: "مرتّل",
-    styleEn: "Murattal",
-    source: "quran_com",
-    identifier: "174",
-    featured: true,
   },
   {
     id: "jaleel",
@@ -194,7 +183,7 @@ export const RECITERS: Reciter[] = [
     isAlive: true,
     style: "مرتّل",
     styleEn: "Murattal",
-    source: "quran_com",
+    source: "quran_com",  // ✓ ID 170
     identifier: "170",
   },
   {
@@ -205,7 +194,7 @@ export const RECITERS: Reciter[] = [
     isAlive: true,
     style: "مرتّل",
     styleEn: "Murattal",
-    source: "quran_com",
+    source: "quran_com",  // ✓ ID 166
     identifier: "166",
   },
   {
@@ -216,7 +205,7 @@ export const RECITERS: Reciter[] = [
     isAlive: true,
     style: "مرتّل",
     styleEn: "Murattal",
-    source: "quran_com",
+    source: "quran_com",  // ✓ ID 162
     identifier: "162",
   },
   {
@@ -227,7 +216,7 @@ export const RECITERS: Reciter[] = [
     isAlive: true,
     style: "مرتّل",
     styleEn: "Murattal",
-    source: "quran_com",
+    source: "quran_com",  // ✓ ID 160
     identifier: "160",
   },
   {
@@ -238,12 +227,12 @@ export const RECITERS: Reciter[] = [
     isAlive: true,
     style: "مرتّل",
     styleEn: "Murattal",
-    source: "quran_com",
+    source: "quran_com",  // ✓ ID 11
     identifier: "11",
   },
 
   // ═══════════════════════════════════════════════════════
-  //  متوفون — Islamic Network
+  //  متوفون
   // ═══════════════════════════════════════════════════════
   {
     id: "basit_murattal",
@@ -253,7 +242,7 @@ export const RECITERS: Reciter[] = [
     isAlive: false,
     style: "مرتّل",
     styleEn: "Murattal",
-    source: "islamic_network",
+    source: "islamic_network",  // ✓ 200 OK
     identifier: "ar.abdulbasitmurattal",
     featured: true,
   },
@@ -265,7 +254,7 @@ export const RECITERS: Reciter[] = [
     isAlive: false,
     style: "مجوّد",
     styleEn: "Mujawwad",
-    source: "islamic_network",
+    source: "islamic_network",  // ✓ 200 OK
     identifier: "ar.abdulbasitmujawwad",
   },
   {
@@ -276,20 +265,9 @@ export const RECITERS: Reciter[] = [
     isAlive: false,
     style: "مرتّل",
     styleEn: "Murattal",
-    source: "islamic_network",
-    identifier: "ar.husary",
+    source: "quran_com",  // ✓ ID 6
+    identifier: "6",
     featured: true,
-  },
-  {
-    id: "husary_mujawwad",
-    nameAr: "محمود خليل الحصري — مجوّد",
-    nameEn: "Mahmoud Khalil Al-Husary — Mujawwad",
-    country: "مصر",
-    isAlive: false,
-    style: "مجوّد",
-    styleEn: "Mujawwad",
-    source: "islamic_network",
-    identifier: "ar.husarymujawwad",
   },
   {
     id: "minshawi",
@@ -299,8 +277,8 @@ export const RECITERS: Reciter[] = [
     isAlive: false,
     style: "مرتّل",
     styleEn: "Murattal",
-    source: "islamic_network",
-    identifier: "ar.minshawi",
+    source: "quran_com",  // ✓ ID 9
+    identifier: "9",
     featured: true,
   },
   {
@@ -311,8 +289,8 @@ export const RECITERS: Reciter[] = [
     isAlive: false,
     style: "مجوّد",
     styleEn: "Mujawwad",
-    source: "islamic_network",
-    identifier: "ar.minshawimujawwad",
+    source: "quran_com",  // ✓ ID 8
+    identifier: "8",
   },
   {
     id: "ayyoub",
@@ -322,13 +300,9 @@ export const RECITERS: Reciter[] = [
     isAlive: false,
     style: "مرتّل",
     styleEn: "Murattal",
-    source: "islamic_network",
-    identifier: "ar.muhammadayyoub",
+    source: "quran_com",  // ✓ ID 22
+    identifier: "22",
   },
-
-  // ═══════════════════════════════════════════════════════
-  //  متوفون — Quran.com (معرّفات مُختبَرة)
-  // ═══════════════════════════════════════════════════════
   {
     id: "alijaber",
     nameAr: "علي جابر",
@@ -337,7 +311,7 @@ export const RECITERS: Reciter[] = [
     isAlive: false,
     style: "مرتّل",
     styleEn: "Murattal",
-    source: "quran_com",
+    source: "quran_com",  // ✓ ID 158
     identifier: "158",
   },
   {
@@ -348,23 +322,23 @@ export const RECITERS: Reciter[] = [
     isAlive: false,
     style: "مرتّل",
     styleEn: "Murattal",
-    source: "quran_com",
+    source: "quran_com",  // ✓ ID 15
     identifier: "15",
   },
 
   // ═══════════════════════════════════════════════════════
-  //  رواية ورش عن نافع (Islamic Network — موثوق)
+  //  رواية ورش عن نافع
   // ═══════════════════════════════════════════════════════
   {
     id: "warsh",
-    nameAr: "رواية ورش عن نافع",
-    nameEn: "Warsh 'an Nafi'",
-    country: "المدينة المنورة",
+    nameAr: "رواية ورش عن نافع — عبدالباسط",
+    nameEn: "Warsh 'an Nafi' — Abdul Basit",
+    country: "مصر",
     isAlive: false,
     style: "مرتّل",
     styleEn: "Murattal",
-    source: "islamic_network",
-    identifier: "ar.warsh",
+    source: "quran_com",  // ✓ ID 54 (abdulbaset_warsh)
+    identifier: "54",
     riwaya: "ورش عن نافع",
     riwayaEn: "Warsh 'an Nafi'",
     qiraatImam: "نافع المدني",
