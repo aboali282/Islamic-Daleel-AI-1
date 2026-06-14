@@ -226,7 +226,7 @@ function MemoWord({ word, revealed, onReveal }: { word: string; revealed: boolea
 
 /* ─── AyahSpan ───────────────────────────────────────────────── */
 function AyahSpan({
-  verse, surahNumber, isLast, onSelect, favorited, memoMode, revealedWords, onRevealWord, fontSize, tajweedText,
+  verse, surahNumber, isLast, onSelect, favorited, memoMode, revealedWords, onRevealWord, fontSize, tajweedText, isActive,
 }: {
   verse: Verse;
   surahNumber: number;
@@ -238,6 +238,7 @@ function AyahSpan({
   onRevealWord: (key: string) => void;
   fontSize: number;
   tajweedText?: string;
+  isActive?: boolean;
 }) {
   const arabicText = verse.textUthmani || verse.text;
   const words = arabicText.split(" ");
@@ -293,7 +294,11 @@ function AyahSpan({
 
   return (
     <span
-      className="group inline cursor-pointer hover:text-primary/80 transition-colors"
+      className={`group inline cursor-pointer transition-all duration-300 ${
+        isActive
+          ? "bg-emerald-500/15 text-emerald-900 dark:text-emerald-100 rounded px-0.5 shadow-[0_0_0_2px_rgba(16,185,129,0.2)]"
+          : "hover:text-primary/80"
+      }`}
       onClick={() => onSelect(verse)}
       data-testid={`verse-${verse.numberInSurah}`}
       style={{ fontSize }}
@@ -516,6 +521,17 @@ function VerseActionSheet({
     staleTime: Infinity,
   });
 
+  const { data: tafsirData, isLoading: tafsirLoading } = useQuery<{ text: string }>({
+    queryKey: ["tafsir", surah?.number, verse?.numberInSurah],
+    queryFn: async () => {
+      const r = await fetch(`/api/quran/tafsir/${surah!.number}/${verse!.numberInSurah}`);
+      if (!r.ok) throw new Error("tafsir not found");
+      return r.json();
+    },
+    enabled: open && !!verse && !!surah,
+    staleTime: Infinity,
+  });
+
   const handleFavorite = () => {
     if (!verse || !surah) return;
     if (favorited) {
@@ -671,6 +687,26 @@ function VerseActionSheet({
                 {verse.translation}
               </p>
             )}
+
+            {/* Tafsir section */}
+            <div className="border-t pt-3 space-y-2">
+              <div className="flex items-center gap-2">
+                <BookOpen className="w-4 h-4 text-amber-600" />
+                <span className="text-sm font-medium">{isRTL ? "التفسير الميسر" : "Tafsir Al-Muyassar"}</span>
+              </div>
+              {tafsirLoading && (
+                <div className="flex items-center gap-2 text-muted-foreground text-sm">
+                  <Loader2 className="w-3 h-3 animate-spin" />
+                  {isRTL ? "جاري تحميل التفسير..." : "Loading tafsir..."}
+                </div>
+              )}
+              {tafsirData?.text && (
+                <p className="text-sm leading-relaxed text-right text-foreground/80" dir="rtl"
+                  style={{ fontFamily: "'Scheherazade New','Amiri',serif", lineHeight: "1.9" }}>
+                  {tafsirData.text}
+                </p>
+              )}
+            </div>
 
             <div className="border-t pt-3 space-y-3">
               <div className="flex items-center gap-2">
@@ -873,6 +909,7 @@ export default function SurahPage() {
   const [memoMode, setMemoMode] = useState(false);
   const [revealedWords, setRevealedWords] = useState<Set<string>>(new Set());
   const [tajweedMode, setTajweedMode] = useState(false);
+  const [activeVerseNumber, setActiveVerseNumber] = useState<number | null>(null);
 
   const [selectedTranslation, setSelectedTranslationRaw] = useState<string>(
     () => localStorage.getItem(TRANSLATION_KEY) || "default"
@@ -911,6 +948,14 @@ export default function SurahPage() {
 
   const tajweedMap = new Map<number, string>();
   if (tajweedData) tajweedData.forEach((a) => tajweedMap.set(a.numberInSurah, a.text));
+
+  // Auto-scroll to active verse (verse-by-verse audio mode)
+  useEffect(() => {
+    if (!activeVerseNumber) return;
+    const el = document.querySelector(`[data-testid="verse-${activeVerseNumber}"]`);
+    if (!el) return;
+    el.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, [activeVerseNumber]);
 
   // Scroll to verse when ?v= param is present in URL (direct link)
   useEffect(() => {
@@ -1031,6 +1076,8 @@ export default function SurahPage() {
         surahNameEn={surah?.englishName ?? `Surah ${surahNumber}`}
         autoPlay={autoPlay}
         onSurahEnd={surahNumber < 114 ? () => navigate(`/quran/${surahNumber + 1}?autoplay=1`) : undefined}
+        onVerseChange={setActiveVerseNumber}
+        totalVerses={surah?.numberOfAyahs}
       />
 
       <div className="sticky top-0 z-10 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 p-3">
@@ -1131,6 +1178,7 @@ export default function SurahPage() {
                     onRevealWord={handleRevealWord}
                     fontSize={fontSize}
                     tajweedText={tajweedMode ? tajweedMap.get(verse.numberInSurah) : undefined}
+                    isActive={activeVerseNumber === verse.numberInSurah}
                   />
                 ))}
               </p>

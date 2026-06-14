@@ -15,6 +15,7 @@ export interface Reciter {
   riwayaEn?: string;
   qiraatImam?: string;
   isQiraat?: boolean;
+  verseRecitationId?: number; // Quran.com verse-level recitation ID (for verse-by-verse mode)
 }
 
 // NOTE: Islamic Network CDN returns 403 for most identifiers except:
@@ -36,6 +37,7 @@ export const RECITERS: Reciter[] = [
     styleEn: "Murattal",
     source: "islamic_network",  // ✓ 200 OK
     identifier: "ar.alafasy",
+    verseRecitationId: 7,
     featured: true,
   },
   {
@@ -48,6 +50,7 @@ export const RECITERS: Reciter[] = [
     styleEn: "Murattal",
     source: "quran_com",  // ✓ ID 3
     identifier: "3",
+    verseRecitationId: 3,
     featured: true,
   },
   {
@@ -72,6 +75,7 @@ export const RECITERS: Reciter[] = [
     styleEn: "Murattal",
     source: "quran_com",  // ✓ ID 10
     identifier: "10",
+    verseRecitationId: 10,
     featured: true,
   },
   {
@@ -130,6 +134,7 @@ export const RECITERS: Reciter[] = [
     styleEn: "Murattal",
     source: "quran_com",  // ✓ ID 5
     identifier: "5",
+    verseRecitationId: 5,
   },
   {
     id: "basfar",
@@ -152,6 +157,7 @@ export const RECITERS: Reciter[] = [
     styleEn: "Murattal",
     source: "quran_com",  // ✓ ID 4
     identifier: "4",
+    verseRecitationId: 4,
   },
   {
     id: "jibreel",
@@ -244,6 +250,7 @@ export const RECITERS: Reciter[] = [
     styleEn: "Murattal",
     source: "islamic_network",  // ✓ 200 OK
     identifier: "ar.abdulbasitmurattal",
+    verseRecitationId: 2,
     featured: true,
   },
   {
@@ -256,6 +263,7 @@ export const RECITERS: Reciter[] = [
     styleEn: "Mujawwad",
     source: "islamic_network",  // ✓ 200 OK
     identifier: "ar.abdulbasitmujawwad",
+    verseRecitationId: 1,
   },
   {
     id: "husary",
@@ -267,6 +275,7 @@ export const RECITERS: Reciter[] = [
     styleEn: "Murattal",
     source: "quran_com",  // ✓ ID 6
     identifier: "6",
+    verseRecitationId: 6,
     featured: true,
   },
   {
@@ -279,6 +288,7 @@ export const RECITERS: Reciter[] = [
     styleEn: "Murattal",
     source: "quran_com",  // ✓ ID 9
     identifier: "9",
+    verseRecitationId: 9,
     featured: true,
   },
   {
@@ -291,6 +301,7 @@ export const RECITERS: Reciter[] = [
     styleEn: "Mujawwad",
     source: "quran_com",  // ✓ ID 8
     identifier: "8",
+    verseRecitationId: 8,
   },
   {
     id: "ayyoub",

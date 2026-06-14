@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "wouter";
 import { Input } from "@/components/ui/input";
@@ -8,7 +8,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useLanguage } from "@/components/language-context";
-import { Search, BookOpen, Book, ArrowRight } from "lucide-react";
+import { Search, BookOpen, Book, ArrowRight, CheckCircle2 } from "lucide-react";
 import type { Surah } from "@shared/schema";
 
 interface SearchResult {
@@ -31,6 +31,19 @@ export default function QuranPage() {
   const { data: surahs, isLoading: surahsLoading } = useQuery<Surah[]>({
     queryKey: ["/api/quran/surahs"],
   });
+
+  const readSurahs = useMemo<Set<number>>(() => {
+    try {
+      const raw = localStorage.getItem("daleel-reading-history");
+      if (!raw) return new Set();
+      const history: Record<string, { surahs?: number[] }> = JSON.parse(raw);
+      const nums = new Set<number>();
+      Object.values(history).forEach(entry => entry.surahs?.forEach(n => nums.add(n)));
+      return nums;
+    } catch {
+      return new Set();
+    }
+  }, []);
 
   const handleSearch = useCallback(async () => {
     if (!searchQuery.trim()) {
@@ -85,6 +98,12 @@ export default function QuranPage() {
               <BookOpen className="w-6 h-6 text-primary" />
               <h1 className="text-xl font-semibold">{t("quran")}</h1>
             </div>
+            {readSurahs.size > 0 && (
+              <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                <CheckCircle2 className="w-4 h-4 text-emerald-500" />
+                <span>{readSurahs.size}/114 {isRTL ? "سورة مقروءة" : "surahs read"}</span>
+              </div>
+            )}
             <Link href="/mushaf">
               <Button variant="outline" size="sm" data-testid="button-mushaf-mode">
                 <Book className="w-4 h-4 mr-2" />
@@ -155,7 +174,7 @@ export default function QuranPage() {
           ) : (
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {filteredSurahs?.map((surah) => (
-                <SurahCard key={surah.number} surah={surah} />
+                <SurahCard key={surah.number} surah={surah} isRead={readSurahs.has(surah.number)} />
               ))}
             </div>
           )}
@@ -190,18 +209,23 @@ function SearchResultCard({ result }: { result: SearchResult }) {
   );
 }
 
-function SurahCard({ surah }: { surah: Surah }) {
+function SurahCard({ surah, isRead }: { surah: Surah; isRead?: boolean }) {
   const { t } = useLanguage();
 
   return (
     <Link href={`/quran/${surah.number}`}>
       <Card
-        className="p-4 cursor-pointer hover-elevate active-elevate-2 transition-colors"
+        className={`p-4 cursor-pointer hover-elevate active-elevate-2 transition-colors relative ${isRead ? "border-emerald-500/30 dark:border-emerald-500/20" : ""}`}
         data-testid={`card-surah-${surah.number}`}
       >
+        {isRead && (
+          <div className="absolute top-2 right-2">
+            <CheckCircle2 className="w-4 h-4 text-emerald-500 opacity-70" />
+          </div>
+        )}
         <div className="flex items-start gap-3">
-          <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
-            <span className="text-sm font-semibold text-primary">{surah.number}</span>
+          <div className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 ${isRead ? "bg-emerald-500/10" : "bg-primary/10"}`}>
+            <span className={`text-sm font-semibold ${isRead ? "text-emerald-600 dark:text-emerald-400" : "text-primary"}`}>{surah.number}</span>
           </div>
           <div className="flex-1 min-w-0">
             <div className="flex items-center justify-between gap-2">

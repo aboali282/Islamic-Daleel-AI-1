@@ -565,6 +565,46 @@ You are answering for a general user. Provide clear, practical answers:
     }
   });
 
+  /* ─── Verse-level audio files (verse-by-verse mode) ────────────────────── */
+  app.get("/api/quran/verse-audio/:recitationId/:surahNumber", async (req, res) => {
+    try {
+      const { recitationId, surahNumber } = req.params;
+      const url = `https://api.quran.com/api/v4/recitations/${recitationId}/by_chapter/${surahNumber}`;
+      const resp = await fetch(url, { headers: { Accept: "application/json" } });
+      if (!resp.ok) return res.status(404).json({ error: "Not found" });
+      const json = await resp.json() as { audio_files?: { verse_key: string; url: string }[] };
+      const files = (json.audio_files ?? []).map((f) => ({
+        verse_key: f.verse_key,
+        url: f.url.startsWith("//")
+          ? `https:${f.url}`
+          : f.url.startsWith("http")
+          ? f.url
+          : `https://verses.quran.com/${f.url}`,
+      }));
+      res.json({ audio_files: files });
+    } catch (error) {
+      console.error("Verse audio error:", error);
+      res.status(500).json({ error: "Failed to fetch verse audio" });
+    }
+  });
+
+  /* ─── Tafsir proxy (Al-Muyassar Arabic, ID 93) ──────────────────────────── */
+  app.get("/api/quran/tafsir/:surah/:verse", async (req, res) => {
+    try {
+      const { surah, verse } = req.params;
+      const url = `https://api.quran.com/api/v4/tafsirs/93/by_ayah/${surah}:${verse}?language=ar`;
+      const resp = await fetch(url, { headers: { Accept: "application/json" } });
+      if (!resp.ok) return res.status(404).json({ error: "Tafsir not found" });
+      const json = await resp.json() as { tafsir?: { text?: string } };
+      const raw = json?.tafsir?.text ?? "";
+      const text = raw.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+      res.json({ text });
+    } catch (error) {
+      console.error("Tafsir error:", error);
+      res.status(500).json({ error: "Failed to fetch tafsir" });
+    }
+  });
+
   /* ─── Recitation checker ─────────────────────────────────────────────────── */
   app.post("/api/quran/check-recitation", async (req, res) => {
     try {

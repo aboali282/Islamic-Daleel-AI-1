@@ -1,0 +1,2 @@
+- [Verse-by-verse audio architecture](verse-audio.md) — verse mode uses Quran.com recitations API + playVerseAtRef pattern for event-listener callbacks
+- [Quran.com verse recitation IDs](verse-audio.md) — IDs 1-10 map to reciters; ID same as chapter_recitation ID for IDs 3-10
